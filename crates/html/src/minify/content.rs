@@ -282,6 +282,24 @@ pub fn minify_content(
     }
   }
 
+  // Text runs that template code follows: a rendered value could complete a
+  // `<` or `&` that ends them into a tag or a character reference.
+  let mut before_template = vec![false; nodes.len()];
+  let mut template_next = false;
+  for i in (0..nodes.len()).rev() {
+    match &nodes[i] {
+      NodeData::Text { value } if value.is_empty() => {}
+      NodeData::Text { .. } => {
+        before_template[i] = template_next;
+        template_next = false;
+      }
+      NodeData::Opaque { .. } => template_next = true,
+      n @ (NodeData::Comment { .. } | NodeData::Bang { .. } | NodeData::Instruction { .. })
+        if !is_kept_non_content(cfg, n) => {}
+      _ => template_next = false,
+    }
+  }
+
   for (i, c) in nodes.into_iter().enumerate() {
     match c {
       NodeData::Bang { code, ended } => minify_bang(cfg, out, &code, ended),
@@ -319,11 +337,36 @@ pub fn minify_content(
         ScriptOrStyleLang::JSModule => minify_js(cfg, TopLevelMode::Module, out, &code),
       },
       NodeData::Text { value } => {
-        let min = encode_entities(&value, false, !cfg.allow_optimal_entities);
-        let min = if cfg.allow_optimal_entities {
-          OPTIMAL_CHEVRON_REPLACER.replace_all(&min)
-        } else {
-          WHATWG_CHEVRON_REPLACER.replace_all(&min)
+        let encode = |text: &[u8]| {
+          let min = encode_entities(text, false, !cfg.allow_optimal_entities);
+          if cfg.allow_optimal_entities {
+            OPTIMAL_CHEVRON_REPLACER.replace_all(&min)
+          } else {
+            WHATWG_CHEVRON_REPLACER.replace_all(&min)
+          }
+        };
+        // Before template code, a final `&` that may still start a reference
+        // and a final `<` are escaped in full.
+        let open_ref = before_template[i]
+          .then(|| value.iter().rposition(|&c| c == b'&'))
+          .flatten()
+          .filter(|&at| {
+            value[at + 1..]
+              .iter()
+              .all(|c| c.is_ascii_alphanumeric() || *c == b'#')
+          });
+        let mut min = match open_ref {
+          Some(at) => {
+            let mut min = encode(&value[..at]);
+            min.extend_from_slice(b"&amp;");
+            min.extend_from_slice(&value[at + 1..]);
+            min
+          }
+          None => encode(&value),
+        };
+        if before_template[i] && min.last() == Some(&b'<') {
+          min.pop();
+          min.extend_from_slice(b"&lt;");
         };
         out.extend_from_slice(&min);
       }

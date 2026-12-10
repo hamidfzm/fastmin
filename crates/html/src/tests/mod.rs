@@ -757,3 +757,35 @@ fn test_empty_system_identifier_counts_as_missing() {
   let src = b"<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" ''><p>a<table><tr><td>x</table> b</p>c";
   eval(src, src);
 }
+
+#[test]
+fn test_text_before_template_code_stays_text() {
+  // A rendered value must not complete a `<` or `&` that ends the text.
+  for optimal in [false, true] {
+    let cfg = Cfg {
+      preserve_brace_template_syntax: true,
+      preserve_chevron_percent_template_syntax: true,
+      allow_optimal_entities: optimal,
+      ..Cfg::default()
+    };
+    for (src, expected) in [
+      (
+        b"<p>Use &lt;{{ tag }}&gt; here</p>".as_slice(),
+        b"<p>Use &lt;{{ tag }}> here".as_slice(),
+      ),
+      (b"<p>&lt;{# note #}img</p>", b"<p>&lt;{# note #}img"),
+      (
+        b"<p>&lt;{% if a %}b{% endif %}</p>",
+        b"<p>&lt;{% if a %}b{% endif %}",
+      ),
+      (b"<p>&lt;<!-- -->{{ x }}</p>", b"<p>&lt;{{ x }}"),
+      (b"<p>&lt;<%= z %></p>", b"<p>&lt;<%= z %>"),
+      (b"<p>&amp;{{ e }}</p>", b"<p>&amp;{{ e }}"),
+      (b"<p>&amp;am{{ e }}</p>", b"<p>&amp;am{{ e }}"),
+      (b"<p>&amp;#{{ e }}</p>", b"<p>&amp;#{{ e }}"),
+      (b"<p>&amp; a{{ e }}</p>", b"<p>& a{{ e }}"),
+    ] {
+      eval_with_cfg(src, expected, &cfg);
+    }
+  }
+}
