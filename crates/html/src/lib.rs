@@ -39,6 +39,13 @@ mod tests;
 /// assert_eq!(minified, b"<p>Hello, world!".to_vec());
 /// ```
 pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
+  // Browsers drop a leading byte-order mark before parsing. It is written
+  // back, since it also selects the encoding.
+  if let Some(rest) = src.strip_prefix(b"\xEF\xBB\xBF") {
+    let mut out = b"\xEF\xBB\xBF".to_vec();
+    out.extend(minify(rest, cfg));
+    return out;
+  };
   // Browsers turn CRLF and lone CR into LF before parsing; so does this, and
   // a carriage return left in a decoded value then marks a `&#13;`.
   let normalized;
@@ -56,7 +63,10 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
     },
   );
   let parsed = parse_content(&mut code, Namespace::Html, EMPTY_SLICE, EMPTY_SLICE);
-  if code.unsupported || content_after_closed_body(&parsed.children) {
+  if code.unsupported
+    || content_after_closed_body(&parsed.children)
+    || noscript_could_end_early(&parsed.children, false)
+  {
     // Malformed nesting that browsers repair with machinery this parser does
     // not model (see parse/tree.rs): unminified is better than different.
     return src.to_vec();
@@ -111,6 +121,30 @@ fn content_after_closed_body(nodes: &[ast::NodeData]) -> bool {
       } if name == b"html" => after(children, b"body"),
       _ => false,
     })
+}
+
+/// With scripting on, a noscript's content is raw text up to the first
+/// `</noscript`. Text is written back with `<` escaped, but attribute values
+/// and `textarea` or `title` text keep a decoded `<`, so `&lt;/noscript&gt;`
+/// there would end the element early and turn what follows into markup.
+fn noscript_could_end_early(nodes: &[ast::NodeData], inside: bool) -> bool {
+  use ast::NodeData;
+  let ends = |v: &[u8]| v.windows(10).any(|w| w.eq_ignore_ascii_case(b"</noscript"));
+  nodes.iter().any(|n| match n {
+    NodeData::Element {
+      name,
+      namespace,
+      attributes,
+      children,
+      ..
+    } => {
+      let inside = inside || (*namespace == Namespace::Html && name == b"noscript");
+      (inside && attributes.values().any(|v| ends(v.as_slice())))
+        || noscript_could_end_early(children, inside)
+    }
+    NodeData::RcdataContent { text, .. } => inside && ends(text),
+    _ => false,
+  })
 }
 
 fn normalize_newlines(src: &[u8]) -> Vec<u8> {

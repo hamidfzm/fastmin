@@ -770,7 +770,9 @@ fn merges(a: &str, b: &str) -> bool {
   punct_len(&buf[..n]) > a.len()
 }
 
-/// Would appending `next` to `out` form `<!--` or `</script` across the joint?
+/// Would appending `next` to `out` form `<!--` or `</` across the joint? A
+/// new `</` could end the surrounding `<script>`, or a `<noscript>` read as
+/// raw text.
 fn html_join(out: &[u8], next: &[u8]) -> bool {
   let tail = &out[out.len().saturating_sub(7)..];
   let head = &next[..next.len().min(7)];
@@ -778,7 +780,7 @@ fn html_join(out: &[u8], next: &[u8]) -> bool {
   let n = tail.len() + head.len();
   w[..tail.len()].copy_from_slice(tail);
   w[tail.len()..n].copy_from_slice(head);
-  [&b"<!--"[..], b"</script"].iter().any(|p| {
+  [&b"<!--"[..], b"</"].iter().any(|p| {
     (0..tail.len()).any(|s| {
       s + p.len() > tail.len() && s + p.len() <= n && w[s..s + p.len()].eq_ignore_ascii_case(p)
     })

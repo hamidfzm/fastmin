@@ -437,7 +437,7 @@ fn lex(src: &[u8]) -> Option<(Vec<It>, Kept)> {
 }
 
 /// True if writing `b` right after `out` would change its last token (which
-/// starts at `ps`, kind `ka`), or would form `<!--`, `-->` or `</style` across
+/// starts at `ps`, kind `ka`), or would form `<!--`, `-->` or `</` across
 /// the junction (`follow` is the source text after `b`, for patterns longer
 /// than `b`). Tokenizing only looks forward, so once that token ends where it
 /// should, `b` starts exactly as it did before.
@@ -455,7 +455,7 @@ fn joins(out: &[u8], ps: usize, ka: K, b: &[u8], follow: &[u8], buf: &mut Vec<u8
   buf.extend_from_slice(&out[lo..]);
   buf.extend(b.iter().chain(follow).take(6));
   let (w, cut) = (&buf[..], out.len() - lo);
-  [&b"<!--"[..], b"-->", b"</style"].iter().any(|pat| {
+  [&b"<!--"[..], b"-->", b"</"].iter().any(|pat| {
     (0..cut).any(|s| {
       s + pat.len() > cut
         && s + pat.len() <= w.len()

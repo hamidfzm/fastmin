@@ -126,7 +126,8 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
             </body>
         </html>
     "#,
-    b"<html><head><body>",
+    // One space keeps the body from matching `:empty`.
+    b"<html><head><body> ",
   );
   // Tag names should be case insensitive.
   t.insert(b"<RT></rt>", b"<rt>");

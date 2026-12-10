@@ -297,6 +297,18 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
       })
       .map_or(0, |i| code.rem() - i)
   });
+  // MathML `annotation-xml` holding HTML is an integration point, where HTML
+  // start tags do not end the foreign content; that is not modelled.
+  if ns == Namespace::MathMl
+    && elem_name == b"annotation-xml"
+    && attributes.get(b"encoding".as_slice()).is_some_and(|v| {
+      let v = v.as_slice().trim_ascii();
+      v.eq_ignore_ascii_case(b"text/html") || v.eq_ignore_ascii_case(b"application/xhtml+xml")
+    })
+  {
+    code.unsupported = true;
+  };
+  let body_started = code.body_started;
   code.open.push((elem_name.clone(), ns));
   let ParsedContent {
     closing_tag_omitted,
@@ -320,6 +332,13 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
   };
 
   code.open.pop();
+  // Template contents are a separate fragment, and with scripting on a
+  // noscript in the head holds raw text: neither starts the body.
+  if ns == Namespace::Html
+    && (elem_name == b"template" || (elem_name == b"noscript" && parent == b"head"))
+  {
+    code.body_started = body_started;
+  };
   if noscript_end.is_some_and(|end| code.rem() != end) {
     code.unsupported = true;
   };
@@ -332,7 +351,11 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
   NodeData::Element {
     attributes,
     children,
-    closing_tag: if closing_tag_omitted {
+    // A foreign element closed implicitly before the end of input keeps an
+    // end tag: the tag that closed it may be one the minifier drops
+    // (`<math>…<head>`). At the end of input nothing is appended, since it
+    // could land in a raw text element or an unclosed comment.
+    closing_tag: if closing_tag_omitted && (ns == Namespace::Html || code.at_end()) {
       ElementClosingTag::Omitted
     } else {
       ElementClosingTag::Present

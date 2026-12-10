@@ -12,6 +12,9 @@
 // Needs only Node 22+ (run with --expose-internals for acorn) and a Chromium
 // headless shell (CHROME env var, or the Playwright cache).
 //   node --expose-internals tools/verify/equiv.mjs pairs.jsonl > report.jsonl
+//
+// SCRIPTING=1 parses with scripting on, where <noscript> holds raw text: the
+// way visitors see a page. Scripts then run, so use it on script-free inputs.
 
 import { spawn } from "node:child_process";
 import { createReadStream, readFileSync, readdirSync, existsSync } from "node:fs";
@@ -89,7 +92,7 @@ async function connect() {
 const PAGE = String.raw`
 window.describe = async function (html) {
   const f = document.createElement("iframe");
-  f.setAttribute("sandbox", "allow-same-origin");
+  f.setAttribute("sandbox", "allow-same-origin" + (window.SCRIPTING ? " allow-scripts" : ""));
   f.style.cssText = "width:1024px;height:768px";
   const loaded = new Promise((r) => { f.onload = r; setTimeout(r, 3000); });
   f.srcdoc = html;
@@ -125,6 +128,8 @@ window.describe = async function (html) {
         const style = c.getAttribute("style") === null ? null : (c.style ? c.style.cssText : c.getAttribute("style"));
         tree.push({ d: depth, tag: c.localName, ns: c.namespaceURI, attrs, style, cs: computed(c) });
         const name = c.localName;
+        // With scripting on, a noscript holds raw text that is never drawn.
+        if (window.SCRIPTING && name === "noscript") continue;
         if (name === "style" && c.sheet) styles.push(cssOf(c.sheet));
         if (name === "script") {
           scripts.push({ type: c.getAttribute("type"), text: c.textContent });
@@ -318,6 +323,7 @@ function compare(a, b) {
 
 const browser = await connect();
 await browser.evaluate(PAGE);
+await browser.evaluate(`window.SCRIPTING = ${Boolean(process.env.SCRIPTING)}`);
 // Created only now: lines emitted before iteration starts would be lost.
 const input = createInterface({ input: process.argv[2] ? createReadStream(process.argv[2]) : process.stdin });
 let total = 0, failed = 0;

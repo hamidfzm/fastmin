@@ -322,7 +322,6 @@ pub fn is_block_level(tag_name: &[u8]) -> bool {
       | b"colgroup"
       | b"dd"
       | b"details"
-      | b"dialog"
       | b"dir"
       | b"div"
       | b"dl"

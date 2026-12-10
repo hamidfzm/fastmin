@@ -63,7 +63,8 @@ fn comment_between_tokens_that_would_merge() {
 fn removal_never_builds_cdo_cdc_or_end_tag() {
   css("a{x:- -> y}", "a{x:- -> y}");
   css("a{x:</**//style}", "a{x:</**//style}");
-  css("a{x:< / style}", "a{x:</ style}");
+  // No new `</` at all: it could also end a `<noscript>` read as raw text.
+  css("a{x:< / style}", "a{x:< /style}");
   css("a{x:a--/**/>b}", "a{x:a--/**/>b}");
   css("a-- > b{c:d}", "a-- >b{c:d}");
 }

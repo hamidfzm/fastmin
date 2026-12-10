@@ -103,14 +103,16 @@ pub fn is_kept_non_content(cfg: &Cfg, n: &NodeData) -> bool {
   }
 }
 
-/// Whether a `style` attribute may change the element's `display`. Such an
-/// element is treated as inline, which keeps the whitespace around and
-/// inside it: safe whatever the display turns out to be.
+/// Whether a `style` attribute may change how the element is laid out
+/// (`display`, `float`, `position`). Such an element is treated as inline,
+/// which keeps the whitespace around and inside it: safe whatever the
+/// layout turns out to be.
 pub fn sets_display(attributes: &HashMap<Vec<u8>, AttrVal>) -> bool {
   attributes.get(b"style".as_slice()).is_some_and(|v| {
-    v.as_slice()
-      .windows(7)
-      .any(|w| w.eq_ignore_ascii_case(b"display"))
+    let v = v.as_slice().to_ascii_lowercase();
+    [&b"display"[..], b"float", b"position"]
+      .iter()
+      .any(|p| v.windows(p.len()).any(|w| w == *p))
   })
 }
 
@@ -136,7 +138,7 @@ pub fn minify_content(
 
   // Whitespace-only text keeps an element from matching `:empty`, so an
   // element whose content would vanish keeps one space.
-  let had_whitespace = !matches!(parent, b"" | b"html" | b"head" | b"body")
+  let had_whitespace = !matches!(parent, b"" | b"html" | b"head")
     && nodes
       .iter()
       .any(|n| matches!(n, NodeData::Text { value } if !value.is_empty()));

@@ -96,21 +96,39 @@ fn maybe_ignore_html_head_body(
 /// `<p>`. Unknown identifiers count as quirks mode, which keeps the `</p>`.
 fn table_closes_p(legacy: &[u8]) -> bool {
   let l = legacy.to_ascii_lowercase();
-  let ids: Vec<&[u8]> = l
-    .split(|&c| c == b'"' || c == b'\'')
-    .skip(1)
-    .step_by(2)
-    .collect();
-  let kw = l.trim_ascii_start();
-  if kw.is_empty() {
+  let mut rest = l.trim_ascii();
+  if rest.is_empty() {
     return true;
   };
-  if kw.starts_with(b"system") {
-    return ids.len() == 1
-      && ids[0] != b"http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd";
-  };
-  if !kw.starts_with(b"public") || ids.is_empty() {
+  let public = rest.starts_with(b"public");
+  if !public && !rest.starts_with(b"system") {
     return false;
+  };
+  // Closed quoted identifiers and nothing else; anything irregular (an
+  // unclosed quote, trailing words) sets the force-quirks flag.
+  rest = &rest[6..];
+  let mut ids = Vec::new();
+  loop {
+    rest = rest.trim_ascii_start();
+    let Some(&q) = rest.first() else { break };
+    if q != b'"' && q != b'\'' {
+      return false;
+    };
+    let Some(end) = rest[1..].iter().position(|&c| c == q) else {
+      return false;
+    };
+    ids.push(&rest[1..1 + end]);
+    rest = &rest[end + 2..];
+  }
+  let system = if public { ids.get(1) } else { ids.first() };
+  if ids.is_empty()
+    || ids.len() > if public { 2 } else { 1 }
+    || system.is_some_and(|s| *s == b"http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd")
+  {
+    return false;
+  };
+  if !public {
+    return true;
   };
   let public = ids[0];
   public.starts_with(b"-//w3c//dtd xhtml 1.0 ")
@@ -266,6 +284,13 @@ pub fn parse_content(
       let text = decode_entities(code.slice_and_shift(text_len), false);
       if !is_all_whitespace(&text) {
         code.body_started = true;
+        // Browsers move such text out in front of the table (foster
+        // parenting), which is not modelled.
+        if ns == Namespace::Html
+          && matches!(parent, b"table" | b"tbody" | b"thead" | b"tfoot" | b"tr")
+        {
+          code.unsupported = true;
+        };
       };
       match nodes.last_mut() {
         Some(NodeData::Text { value }) => value.extend_from_slice(&text),
@@ -305,14 +330,10 @@ pub fn parse_content(
           .iter()
           .any(|(n, ns)| *ns == Namespace::Html && matches!(n.as_slice(), b"table" | b"template"))
       {
-        // Outside a table, browsers ignore table-part start tags. Before the
-        // body exists such a tag still creates it, which moves later
-        // `<script>` and `<style>` out of the head; that is not modelled.
-        if code.body_started {
-          typ = IgnoredTag;
-        } else {
-          code.unsupported = true;
-        };
+        // Outside a table, a document parse ignores table-part start tags,
+        // but a fragment parsed in a table context (HTMX swaps a `<tr>`)
+        // keeps them, so the input is kept as is.
+        code.unsupported = true;
       } else if typ == OpeningTag {
         debug_assert!(!name.is_empty());
         match tree::start_tag(&code.open, &name, code.no_quirks) {
@@ -397,10 +418,20 @@ pub fn parse_content(
             ),
           })
         {
+          // A doctype cut off by the end of input forces quirks mode.
           code.no_quirks =
-            matches!(&doctype, NodeData::Doctype { legacy, .. } if table_closes_p(legacy));
+            matches!(&doctype, NodeData::Doctype { legacy, ended: true } if table_closes_p(legacy));
         };
         nodes.push(doctype);
+      }
+      // `</` at the end of the input is text to browsers.
+      MalformedLeftChevronSlash if code.rem() == 2 => {
+        let text = code.copy_and_shift(2);
+        code.body_started = true;
+        match nodes.last_mut() {
+          Some(NodeData::Text { value }) => value.extend_from_slice(&text),
+          _ => nodes.push(NodeData::Text { value: text }),
+        };
       }
       MalformedLeftChevronSlash => {
         code.shift(match crate::common::search::memchr(b'>', code.as_slice()) {

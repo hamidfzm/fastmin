@@ -330,6 +330,8 @@ fn html_comments_module() {
 fn never_emits_script_close() {
   check("x = a < /script/i.test(b)", "x=a< /script/i.test(b)");
   check("x = a < /SCRIPT>/.source", "x=a< /SCRIPT>/.source");
+  // No new `</` of any kind: it could end a `<noscript>` read as raw text.
+  check("x = a < /noscript>/.source", "x=a< /noscript>/.source");
   none("x = '</script>'");
   none("x = `</SCRIPT>`");
   none("/*! </script> */");

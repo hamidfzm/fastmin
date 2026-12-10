@@ -627,3 +627,88 @@ fn test_noscript_ends_in_the_same_place_with_scripting_on_or_off() {
     eval(src, src);
   }
 }
+
+#[test]
+fn test_escaped_noscript_end_in_noscript_is_kept_as_is() {
+  // With scripting on, a decoded `</noscript>` written back into an
+  // attribute or textarea would end the noscript and make the rest markup.
+  for src in [
+    b"<noscript><img src=/p alt=\"&lt;/noscript&gt;&lt;img src=x onerror=alert(1)&gt;\"></noscript><p>y</p>".as_slice(),
+    b"<noscript><a title='&lt;/NOSCRIPT '>a</a></noscript>",
+    b"<noscript><textarea>&lt;/noscript&gt;</textarea></noscript>",
+  ] {
+    eval(src, src);
+  }
+  // Text is written with `<` escaped, so it is minified as usual.
+  eval(
+    b"<noscript><b>&lt;/noscript&gt;</b></noscript>",
+    b"<noscript><b>&LT/noscript></b></noscript>",
+  );
+}
+
+#[test]
+fn test_review_round_three_parsing() {
+  // A heading start tag closes an open heading.
+  eval_without_keep_html_head(
+    b"<!doctype html><span><h2>a<h3>b</h3> c</span> d",
+    // `<h3>` closes the `h2` again, so `</h2>` may be omitted.
+    b"<!doctype html><span><h2>a<h3>b</h3> c</span> d",
+  );
+  // Table parts outside a table: a fragment parsed in a table keeps them.
+  for src in [
+    b"<p id=msg>Saved</p><tr id=row1><td>x</td></tr>".as_slice(),
+    b"<div><td>b</div><p>c",
+    // Text in a table moves in front of it (foster parenting).
+    b"<div>a<table> b <tr><td>c</td></tr></table></div>",
+    // Irregular doctypes force quirks mode, where a table stays in a `p`.
+    b"<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.1//EN><p>a<table><tr><td>x</table> b</p>c",
+    b"<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" foo><p>a<table><tr><td>x</table> b</p>c",
+    b"<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01//EN\" \"http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd\"><p>a<table><tr><td>x</table> b</p>c",
+  ] {
+    eval(src, src);
+  }
+  // `<head>` ends MathML content even though it is then ignored.
+  eval_without_keep_html_head(
+    b"<!doctype html><math><mi>a</mi><head>b</math>c",
+    b"<!doctype html><math><mi>a</mi></math>bc",
+  );
+  // `</` at the end of the input is text.
+  eval_without_keep_html_head(b"<p>x</p></", b"<p>x</p>&lt;/");
+  // Template contents and a head noscript do not start the body, so the
+  // body's attributes stay where they are and the page is minified.
+  eval_without_keep_html_head(
+    b"<html><head><template><div>x</div></template><noscript><img src=a></noscript></head> <body class=a> <p>y</p>",
+    b"<template><div>x</div></template><noscript><img src=a></noscript><body class=a><p>y",
+  );
+  // A leading byte-order mark is written back.
+  eval_without_keep_html_head(
+    b"\xEF\xBB\xBF<!doctype html><html lang=en> <p>x",
+    b"\xEF\xBB\xBF<!doctype html><html lang=en><p>x",
+  );
+}
+
+#[test]
+fn test_out_of_flow_elements_keep_whitespace_around_them() {
+  eval(
+    b"<span>a</span> <dialog open>d</dialog> <span>c</span>",
+    b"<span>a</span> <dialog open>d</dialog> <span>c</span>",
+  );
+  eval(
+    b"<span>a</span> <div style=\"float:left\">d</div> <span>c</span>",
+    b"<span>a</span> <div style=float:left>d</div> <span>c</span>",
+  );
+}
+
+#[test]
+fn test_foreign_content_edges_are_kept() {
+  for src in [
+    // An HTML integration point: `<div>` stays inside `annotation-xml`.
+    b"<math><annotation-xml encoding=\"text/html\"><div>x</div></annotation-xml></math>".as_slice(),
+    // Still open at the end of input: an end tag would land inside the
+    // CDATA section or the textarea.
+    b"<!doctype html><svg><![CDATA[a</svg>b",
+    b"<!doctype html><svg><foreignobject><textarea>abc",
+  ] {
+    eval_without_keep_html_head(src, src);
+  }
+}

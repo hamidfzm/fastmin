@@ -379,6 +379,14 @@ pub fn start_tag(open: &OpenElements, name: &[u8], no_quirks: bool) -> Option<Ac
       return Some(close_above(open, k));
     };
   };
+  let heading = |n: &[u8]| matches!(n, b"h1" | b"h2" | b"h3" | b"h4" | b"h5" | b"h6");
+  if heading(name)
+    && open
+      .last()
+      .is_some_and(|(n, ns)| *ns == Namespace::Html && heading(n))
+  {
+    return Some(close_above(open, open.len() - 1));
+  };
   None
 }
 
