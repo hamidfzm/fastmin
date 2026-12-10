@@ -1,0 +1,15 @@
+[package]
+name = "fastmin-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "fastmin"
+crate-type = ["cdylib"]
+
+[dependencies]
+fastmin-css = { path = "../css" }
+fastmin-js = { path = "../js" }
+fastmin-html = { path = "../html" }

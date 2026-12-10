@@ -1,0 +1,21 @@
+[build-system]
+requires = []
+build-backend = "fastmin_build"
+backend-path = ["tools"]
+
+[project]
+name = "fastmin"
+version = "0.1.0"
+description = "Fast HTML, CSS and JavaScript minifier written in Rust, with no dependencies"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-minify-html"]
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+    "Topic :: Text Processing :: Markup :: HTML",
+]
