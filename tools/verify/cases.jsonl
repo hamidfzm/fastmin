@@ -1,0 +1,267 @@
+{"id": "upstream-issues.md #1", "src": "<div><x-a>a</div><p>b</p>", "opts": {"keep_closing_tags": true}, "min": "<div><x-a>a</div><p>b</p>"}
+{"id": "upstream-issues.md #1", "src": "<div class=grid><div class=content><frog><p>frog1</p></div><div class=sidebar>frog 2</div></div>", "opts": {}, "min": "<div class=grid><div class=content><frog><p>frog1</p></div><div class=sidebar>frog 2</div></div>"}
+{"id": "upstream-issues.md #1", "src": "<div><esi:include src=\"/a\" /><span>after</span></div><p>next</p>", "opts": {}, "min": "<div><esi:include src=/a><span>after</span></div><p>next"}
+{"id": "upstream-issues.md #1", "src": "<template><icon name=info /></template><template><h3>N</h3></template>", "opts": {"keep_closing_tags": true}, "min": "<template><icon name=info></template><template><h3>N</h3></template>"}
+{"id": "upstream-issues.md #2", "src": "<script>var s = \"\\x3C!-- <script>\"; f();</script><p>after</p>", "opts": {"minify_js": true}, "min": "<script>var s=\"\\x3C!-- <script>\";f();</script><p>after"}
+{"id": "upstream-issues.md #2", "src": "<svg><script>var s = \"\\x3Cg>x\";</script></svg><p>after</p>", "opts": {"minify_js": true}, "min": "<svg><script>var s = \"\\x3Cg>x\";</script></svg><p>after"}
+{"id": "upstream-issues.md #3", "src": "<style>a::after{content:\"<\\/style><p>x\"}</style>", "opts": {"minify_css": true}, "min": "<style>a::after{content:\"<\\/style><p>x\"}</style>"}
+{"id": "upstream-issues.md #4", "src": "<iframe sandbox=\"\"></iframe>", "opts": {}, "min": "<iframe sandbox></iframe>"}
+{"id": "upstream-issues.md #5", "src": "<div><my-el><p>x</p></my-el><span>y</span></div>", "opts": {}, "min": "<div><my-el><p>x</p></my-el><span>y</span></div>"}
+{"id": "upstream-issues.md #5", "src": "<div><span><p>x</p></span>y</div>", "opts": {}, "min": "<div><span><p>x</p></span>y</div>"}
+{"id": "upstream-issues.md #5", "src": "<svg><foreignObject><p>a</p></foreignObject></svg><p>b</p>", "opts": {}, "min": "<svg><foreignobject><p>a</p></foreignobject></svg><p>b"}
+{"id": "upstream-issues.md #6", "src": "<body class=\"{% block body_class %}{% endblock %}\" {% block body_attrs %}{% endblock %}></body>", "opts": {"preserve_brace_template_syntax": true}, "min": "<body class=\"{% block body_class %}{% endblock %}\" {% block body_attrs %}{% endblock %}>"}
+{"id": "upstream-issues.md #6", "src": "<link rel=\"stylesheet\" href=\"{% static \"css/b.css\" %}\"/>", "opts": {"preserve_brace_template_syntax": true}, "min": "<link rel=\"stylesheet\" href=\"{% static \"css/b.css\" %}\"/>"}
+{"id": "upstream-issues.md #6", "src": "<ul class=\"l\" {{#if oob}}hx-swap-oob=\"true\"{{/if}}><li>a</li></ul>", "opts": {"preserve_brace_template_syntax": true}, "min": "<ul class=\"l\" {{#if oob}}hx-swap-oob=\"true\"{{/if}}><li>a</ul>"}
+{"id": "upstream-issues.md #6", "src": "<div title=\"{{v}}\"></div>", "opts": {"preserve_brace_template_syntax": true}, "min": "<div title=\"{{v}}\"></div>"}
+{"id": "upstream-issues.md #6", "src": "<select><option value=\"first\" <% if c {%>selected<% }%>>First</option></select>", "opts": {"preserve_chevron_percent_template_syntax": true}, "min": "<select><option value=\"first\" <% if c {%>selected<% }%>>First</select>"}
+{"id": "upstream-issues.md #7", "src": "<a><- H</a>", "opts": {}, "min": "<a>&lt;- H</a>"}
+{"id": "upstream-issues.md #7", "src": "<p>1<2 and 3>2</p>", "opts": {}, "min": "<p>1&lt;2 and 3>2"}
+{"id": "upstream-issues.md #7", "src": "<my_el>x</my_el>", "opts": {}, "min": "<my_el>x</my_el>"}
+{"id": "upstream-issues.md #8", "src": "<div><span>a</span> <b>b</b></div>", "opts": {}, "min": "<div><span>a</span> <b>b</b></div>"}
+{"id": "upstream-issues.md #8", "src": "<p>Hi<label> there</label>!</p>", "opts": {}, "min": "<p>Hi<label> there</label>!"}
+{"id": "upstream-issues.md #9", "src": "<p hidden=\"until-found\" id=a>x</p>", "opts": {}, "min": "<p hidden=until-found id=a>x"}
+{"id": "upstream-issues.md #9", "src": "<script src=a.js crossorigin=\"use-credentials\"></script>", "opts": {}, "min": "<script crossorigin=use-credentials src=a.js></script>"}
+{"id": "upstream-issues.md #9", "src": "<input type=file capture=\"user\">", "opts": {}, "min": "<input capture=user type=file>"}
+{"id": "upstream-issues.md #10", "src": "<input type=\"radio\" name=r value=\"\">", "opts": {}, "min": "<input name=r type=radio value>"}
+{"id": "upstream-issues.md #10", "src": "<input type=submit value=\"\">", "opts": {}, "min": "<input type=submit value>"}
+{"id": "upstream-issues.md #10", "src": "<progress value=\"\" max=10></progress>", "opts": {}, "min": "<progress max=10 value></progress>"}
+{"id": "upstream-issues.md #11", "src": "<base target=\"_parent\"><a href=\"/x\" target=\"_self\">x</a>", "opts": {}, "min": "<base target=_parent><a href=/x target=_self>x</a>"}
+{"id": "upstream-issues.md #11", "src": "<base target=_blank><form target=\"\"></form>", "opts": {}, "min": "<base target=_blank><form target></form>"}
+{"id": "upstream-issues.md #12", "src": "<script src=\"\">alert(1)</script>", "opts": {}, "min": "<script src>alert(1)</script>"}
+{"id": "upstream-issues.md #12", "src": "<iframe srcdoc=\"\" src=\"/page\"></iframe>", "opts": {}, "min": "<iframe src=/page srcdoc></iframe>"}
+{"id": "upstream-issues.md #12", "src": "<html lang=en><p lang=\"\">x</p>", "opts": {}, "min": "<html lang=en><p lang>x"}
+{"id": "upstream-issues.md #12", "src": "<div title=\"tip\"><span title=\"\">x</span></div>", "opts": {}, "min": "<div title=tip><span title>x</span></div>"}
+{"id": "upstream-issues.md #12", "src": "<form action=/x><button formaction=\"\">go</button></form>", "opts": {}, "min": "<form action=/x><button formaction>go</button></form>"}
+{"id": "upstream-issues.md #12", "src": "<input pattern=\"\">", "opts": {}, "min": "<input pattern>"}
+{"id": "upstream-issues.md #12", "src": "<img src=a.png referrerpolicy=\"no-referrer-when-downgrade\">", "opts": {}, "min": "<img referrerpolicy=no-referrer-when-downgrade src=a.png>"}
+{"id": "upstream-issues.md #13", "src": "<math><mi>A</mi><mi/><mi>B</mi></math><p>after</p>", "opts": {}, "min": "<math><mi>A</mi><mi/><mi>B</mi></math><p>after"}
+{"id": "upstream-issues.md #13", "src": "<math><mrow><mspace width=\"2em\"/></mrow><mi>x</mi></math>", "opts": {}, "min": "<math><mrow><mspace width=2em /></mrow><mi>x</mi></math>"}
+{"id": "upstream-issues.md #14", "src": "<svg><text><textPath href=\"#p\"><tspan>a</tspan> <tspan>b</tspan></textPath></text></svg>", "opts": {}, "min": "<svg><text><textpath href=#p><tspan>a</tspan> <tspan>b</tspan></textpath></text></svg>"}
+{"id": "upstream-issues.md #14", "src": "<svg><foreignObject><p><span>a</span> <span>b</span></p></foreignObject></svg>", "opts": {}, "min": "<svg><foreignobject><p><span>a</span> <span>b</span></p></foreignobject></svg>"}
+{"id": "upstream-issues.md #15", "src": "<a href=\"/first\" href=\"/second\">x</a>", "opts": {}, "min": "<a href=/first>x</a>"}
+{"id": "upstream-issues.md #16", "src": "A <a href=https://e.com>nice </p>example</a> is here!", "opts": {}, "min": "A <a href=https://e.com>nice <p></p>example</a> is here!"}
+{"id": "upstream-issues.md #16", "src": "<p><dl></dl></p>", "opts": {}, "min": "<p><dl></dl><p>"}
+{"id": "upstream-issues.md #16", "src": "<p>a</br>b</p>", "opts": {}, "min": "<p>a<br>b"}
+{"id": "upstream-issues.md #17", "src": "<ul><li>a</li><!--c--><li>b</li></ul>", "opts": {"keep_comments": true}, "min": "<ul><li>a</li><!--c--><li>b</ul>"}
+{"id": "upstream-issues.md #17", "src": "<html><head><title>a</title></head><!--x--><body>b", "opts": {"keep_comments": true}, "min": "<title>a</title></head><!--x--><body>b"}
+{"id": "upstream-issues.md #18", "src": "<script type=\"text/javascript\" language=\"vbscript\">x = 1</script>", "opts": {}, "min": "<script language=vbscript type=text/javascript>x = 1</script>"}
+{"id": "upstream-issues.md #18", "src": "<script language=\"vbscript\">  x  =  1  </script>", "opts": {"minify_js": true}, "min": "<script language=vbscript>  x  =  1  </script>"}
+{"id": "upstream-issues.md #18", "src": "<script type=\"TEXT/JAVASCRIPT\">  var  a = 1 ;  </script>", "opts": {"minify_js": true}, "min": "<script>var a=1;</script>"}
+{"id": "upstream-issues.md #19", "src": "<xmp>a &amp; b  c</xmp>", "opts": {}, "min": "<xmp>a &amp; b  c</xmp>"}
+{"id": "upstream-issues.md #22", "src": "<p><!----> <!----> <!----> <!----> <!----> <!----> <!----></p>", "opts": {}, "min": "<p>"}
+{"id": "upstream-issues.md #22", "src": "<p><!----> <!----> <!----> <!----> <!----> <!----> <!----></p>", "opts": {"keep_comments": true}, "min": "<p><!----><!----><!----><!----><!----><!----><!---->"}
+{"id": "upstream-issues.md #23", "src": "<h1>  I  am <i>  italic  </i> and  <a href=x>  link  </a>  ! </h1>", "opts": {}, "min": "<h1>I am <i> italic </i> and <a href=x> link </a> !</h1>"}
+{"id": "parser and attribute fixes", "src": "<x-list><li>a</li></x-list><span>b</span>", "opts": {}, "min": "<x-list><li>a</li></x-list><span>b</span>"}
+{"id": "parser and attribute fixes", "src": "<section><p>a</p></section><p>b</p>", "opts": {}, "min": "<section><p>a</section><p>b"}
+{"id": "parser and attribute fixes", "src": "<td><p>a</p></td>", "opts": {}, "min": "<td><p>a"}
+{"id": "parser and attribute fixes", "src": "<table><tr><td><p>a</p></td><td>b</td></tr></table>", "opts": {}, "min": "<table><tr><td><p>a<td>b</table>"}
+{"id": "parser and attribute fixes", "src": "<body><p>a</p></body>", "opts": {}, "min": "<body><p>a"}
+{"id": "parser and attribute fixes", "src": "<template><b><i>x</template>y", "opts": {}, "min": "<template><b><i>x</template>y"}
+{"id": "parser and attribute fixes", "src": "<base target=_blank><form target=\"\"></form><a target=\"\" href=x>l</a>", "opts": {}, "min": "<base target=_blank><form target></form><a href=x target>l</a>"}
+{"id": "parser and attribute fixes", "src": "<iframe frameborder=\"\"></iframe><iframe frameborder=1></iframe>", "opts": {}, "min": "<iframe frameborder></iframe><iframe></iframe>"}
+{"id": "parser and attribute fixes", "src": "<video preload=\"\"></video>", "opts": {}, "min": "<video preload></video>"}
+{"id": "parser and attribute fixes", "src": "<picture><source type=\"\" srcset=a.png><img src=b.png></picture>", "opts": {}, "min": "<picture><source srcset=a.png type><img src=b.png></picture>"}
+{"id": "parser and attribute fixes", "src": "<time datetime=\"\">today</time>", "opts": {}, "min": "<time datetime>today</time>"}
+{"id": "parser and attribute fixes", "src": "<video><track kind=\"\" src=a.vtt></video>", "opts": {}, "min": "<video><track kind src=a.vtt></video>"}
+{"id": "parser and attribute fixes", "src": "<input autocapitalize=\"\">", "opts": {}, "min": "<input autocapitalize>"}
+{"id": "parser and attribute fixes", "src": "<math><mi>x</math>y", "opts": {}, "min": "<math><mi>x</math>y"}
+{"id": "parser and attribute fixes", "src": "<p>a <math><mi>x</mi> <mo>+</mo> <mi>y</mi></math> b</p>", "opts": {}, "min": "<p>a <math><mi>x</mi> <mo>+</mo> <mi>y</mi></math> b"}
+{"id": "parser and attribute fixes", "src": "<math><mtext>a  <b>b</b>  c</mtext></math>", "opts": {}, "min": "<math><mtext>a <b>b</b> c</mtext></math>"}
+{"id": "parser and attribute fixes", "src": "<svg><g><rect/></svg>text", "opts": {}, "min": "<svg><g><rect/></svg>text"}
+{"id": "parser and attribute fixes", "src": "<div><svg><g></svg> <b>a</b> <i>b</i></div>", "opts": {}, "min": "<div><svg><g></svg> <b>a</b> <i>b</i></div>"}
+{"id": "parser and attribute fixes", "src": "<svg><p><b>a</b> <i>b</i></p></svg>", "opts": {}, "min": "<svg><p><b>a</b> <i>b</i>"}
+{"id": "parser and attribute fixes", "src": "<svg><g> <span>a</span> <span>b</span></g></svg>", "opts": {}, "min": "<svg><g><span>a</span> <span>b</span>"}
+{"id": "parser and attribute fixes", "src": "<p><svg><section>x</section></svg>y</p>", "opts": {}, "min": "<p><svg><section>x</section></svg>y"}
+{"id": "parser and attribute fixes", "src": "<svg><desc><div>a</div> <span>b</span></desc></svg>", "opts": {}, "min": "<svg><desc><div>a</div><span>b</span></desc></svg>"}
+{"id": "parser and attribute fixes", "src": "<ul><li>a</li><!--c--></ul>", "opts": {"keep_comments": true}, "min": "<ul><li>a</li><!--c--></ul>"}
+{"id": "parser and attribute fixes", "src": "<html><!--x--><head><title>a</title></head><body>b", "opts": {"keep_comments": true}, "min": "<html><!--x--><title>a</title><body>b"}
+{"id": "parser and attribute fixes", "src": "<html><head><!--x--><title>a</title></head><body>b", "opts": {"keep_comments": true}, "min": "<head><!--x--><title>a</title><body>b"}
+{"id": "parser and attribute fixes", "src": "<p>a</p><!--c--><p>b</p>", "opts": {"keep_comments": true}, "min": "<p>a</p><!--c--><p>b"}
+{"id": "parser and attribute fixes", "src": "<table><tr><td>a</td><!--c--><td>b</td></tr></table>", "opts": {"keep_comments": true}, "min": "<table><tr><td>a</td><!--c--><td>b</table>"}
+{"id": "parser and attribute fixes", "src": "<script language=\"javascript\">var a = 1</script>", "opts": {"minify_js": true}, "min": "<script language=javascript>var a=1</script>"}
+{"id": "parser and attribute fixes", "src": "<p>a <!----> b</p>", "opts": {}, "min": "<p>a  b"}
+{"id": "parser and attribute fixes", "src": "<div><span>a</span><!--c--> <span>b</span></div>", "opts": {}, "min": "<div><span>a</span> <span>b</span></div>"}
+{"id": "parser and attribute fixes", "src": "<a>x</a> <script></script> <a>y</a>", "opts": {}, "min": "<a>x</a> <script></script><a>y</a>"}
+{"id": "end tags and nesting", "src": "Hello</p>Goodbye", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "Hello<p></p>Goodbye"}
+{"id": "end tags and nesting", "src": "Hello<br></br>Goodbye", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "Hello<br><br>Goodbye"}
+{"id": "end tags and nesting", "src": "<div>Hello</p>Goodbye", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<div>Hello<p></p>Goodbye"}
+{"id": "end tags and nesting", "src": "<ul><li>a</p>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<ul><li>a<p>"}
+{"id": "end tags and nesting", "src": "<ul><li><rt>a</p>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<ul><li><rt>a<p></p>"}
+{"id": "end tags and nesting", "src": "<html><head><body><ul><li><rt>a</p>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<html><head><body><ul><li><rt>a<p></p>"}
+{"id": "end tags and nesting", "src": "<div><span>a</div>b", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<div><span>a</div>b"}
+{"id": "end tags and nesting", "src": "<p><span>a<div>b</div>c", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<p><span>a<div>b</div>c"}
+{"id": "end tags and nesting", "src": "<p><b>a<div>b</div>c", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<p><b>a<div>b</div>c"}
+{"id": "end tags and nesting", "src": "<div><b>a</div>b", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<div><b>a</div>b"}
+{"id": "end tags and nesting", "src": "<ul><li><span>a<li>b</ul>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<ul><li><span>a<li>b</ul>"}
+{"id": "end tags and nesting", "src": "<p>1 <2 and 3> 4</p>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<p>1 <2 and 3> 4"}
+{"id": "end tags and nesting", "src": "<my_tag a=1>x</my_tag>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<my_tag a=1>x</my_tag>"}
+{"id": "end tags and nesting", "src": "<body><body class=x>y", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<body><body class=x>y"}
+{"id": "end tags and nesting", "src": "<table><tr><td><b>x</td><td>y</td></tr></table>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<table><tr><td><b>x<td>y</table>"}
+{"id": "end tags and nesting", "src": "<p><div>x</div></p>", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<p><div>x</div><p>"}
+{"id": "end tags and nesting", "src": "<form><div></form>x", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<form><div></form>x"}
+{"id": "end tags and nesting", "src": "<h1>a</h2>b", "opts": {"keep_html_and_head_opening_tags": true, "allow_optimal_entities": true}, "min": "<h1>a</h2>b"}
+{"id": "edge: pre_newlines", "src": "<pre>\n\nx</pre><textarea>\n\ny</textarea><listing>\n\nz</listing>", "opts": {}, "min": "<pre>\n\nx</pre><textarea>\n\ny</textarea><listing>\n\nz</listing>"}
+{"id": "edge: pre_newlines", "src": "<pre>\n\nx</pre><textarea>\n\ny</textarea><listing>\n\nz</listing>", "opts": {"minify_css": true, "minify_js": true}, "min": "<pre>\n\nx</pre><textarea>\n\ny</textarea><listing>\n\nz</listing>"}
+{"id": "edge: pre_newlines", "src": "<pre>\n\nx</pre><textarea>\n\ny</textarea><listing>\n\nz</listing>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<pre>\n\nx</pre><textarea>\n\ny</textarea><listing>\n\nz</listing>"}
+{"id": "edge: pre_single_nl", "src": "<pre>\nx</pre>", "opts": {}, "min": "<pre>\nx</pre>"}
+{"id": "edge: pre_single_nl", "src": "<pre>\nx</pre>", "opts": {"minify_css": true, "minify_js": true}, "min": "<pre>\nx</pre>"}
+{"id": "edge: pre_single_nl", "src": "<pre>\nx</pre>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<pre>\nx</pre>"}
+{"id": "edge: inline_ws", "src": "<p>a <span> b </span> c<b>d</b> <i>e</i></p>", "opts": {}, "min": "<p>a <span> b </span> c<b>d</b> <i>e</i>"}
+{"id": "edge: inline_ws", "src": "<p>a <span> b </span> c<b>d</b> <i>e</i></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <span> b </span> c<b>d</b> <i>e</i>"}
+{"id": "edge: inline_ws", "src": "<p>a <span> b </span> c<b>d</b> <i>e</i></p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a <span> b </span> c<b>d</b> <i>e</i>"}
+{"id": "edge: inline_block_ws", "src": "<div>a <span style='display:block'> b</span> c</div>", "opts": {}, "min": "<div>a <span style=display:block> b</span> c</div>"}
+{"id": "edge: inline_block_ws", "src": "<div>a <span style='display:block'> b</span> c</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div>a <span style=display:block> b</span> c</div>"}
+{"id": "edge: inline_block_ws", "src": "<div>a <span style='display:block'> b</span> c</div>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<div>a <span style=display:block> b</span> c</div>"}
+{"id": "edge: button_ws", "src": "<p>x <button> y </button> z</p>", "opts": {}, "min": "<p>x <button>y</button> z"}
+{"id": "edge: button_ws", "src": "<p>x <button> y </button> z</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>x <button>y</button> z"}
+{"id": "edge: button_ws", "src": "<p>x <button> y </button> z</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>x <button>y</button> z"}
+{"id": "edge: img_ws", "src": "<p>a <img src=x alt=y> b</p>", "opts": {}, "min": "<p>a <img alt=y src=x> b"}
+{"id": "edge: img_ws", "src": "<p>a <img src=x alt=y> b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <img alt=y src=x> b"}
+{"id": "edge: img_ws", "src": "<p>a <img src=x alt=y> b</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a <img alt=y src=x> b"}
+{"id": "edge: input_ws", "src": "<label>Name <input> </label> next", "opts": {}, "min": "<label>Name <input> </label> next"}
+{"id": "edge: input_ws", "src": "<label>Name <input> </label> next", "opts": {"minify_css": true, "minify_js": true}, "min": "<label>Name <input> </label> next"}
+{"id": "edge: input_ws", "src": "<label>Name <input> </label> next", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<label>Name <input> </label> next"}
+{"id": "edge: br_ws", "src": "<p>a <br> b</p>", "opts": {}, "min": "<p>a <br> b"}
+{"id": "edge: br_ws", "src": "<p>a <br> b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <br> b"}
+{"id": "edge: br_ws", "src": "<p>a <br> b</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a <br> b"}
+{"id": "edge: table_ws", "src": "<table> <tr> <td> a </td> <td>b</td> </tr> </table>", "opts": {}, "min": "<table><tr><td>a<td>b</table>"}
+{"id": "edge: table_ws", "src": "<table> <tr> <td> a </td> <td>b</td> </tr> </table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><tr><td>a<td>b</table>"}
+{"id": "edge: table_ws", "src": "<table> <tr> <td> a </td> <td>b</td> </tr> </table>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<table><tr><td>a<td>b</table>"}
+{"id": "edge: li_omit", "src": "<ul><li>a</li> <li>b</li></ul>", "opts": {}, "min": "<ul><li>a<li>b</ul>"}
+{"id": "edge: li_omit", "src": "<ul><li>a</li> <li>b</li></ul>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ul><li>a<li>b</ul>"}
+{"id": "edge: li_omit", "src": "<ul><li>a</li> <li>b</li></ul>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<ul><li>a<li>b</ul>"}
+{"id": "edge: p_omit_before_div", "src": "<p>a</p><div>b</div>", "opts": {}, "min": "<p>a<div>b</div>"}
+{"id": "edge: p_omit_before_div", "src": "<p>a</p><div>b</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<div>b</div>"}
+{"id": "edge: p_omit_before_div", "src": "<p>a</p><div>b</div>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a<div>b</div>"}
+{"id": "edge: p_in_a", "src": "<a href=x><p>a</p></a>", "opts": {}, "min": "<a href=x><p>a</p></a>"}
+{"id": "edge: p_in_a", "src": "<a href=x><p>a</p></a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=x><p>a</p></a>"}
+{"id": "edge: p_in_a", "src": "<a href=x><p>a</p></a>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<a href=x><p>a</p></a>"}
+{"id": "edge: p_close_in_button", "src": "<button><p>a</p> b</button>", "opts": {}, "min": "<button><p>a</p> b</button>"}
+{"id": "edge: p_close_in_button", "src": "<button><p>a</p> b</button>", "opts": {"minify_css": true, "minify_js": true}, "min": "<button><p>a</p> b</button>"}
+{"id": "edge: p_close_in_button", "src": "<button><p>a</p> b</button>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<button><p>a</p> b</button>"}
+{"id": "edge: option_omit", "src": "<select><option>a</option> <option>b</option></select>", "opts": {}, "min": "<select><option>a<option>b</select>"}
+{"id": "edge: option_omit", "src": "<select><option>a</option> <option>b</option></select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<select><option>a<option>b</select>"}
+{"id": "edge: option_omit", "src": "<select><option>a</option> <option>b</option></select>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<select><option>a<option>b</select>"}
+{"id": "edge: entities", "src": "<p>&amp;lt; &lt;b&gt; &nbsp; &copy; &notin &notit; &amp</p>", "opts": {}, "min": "<p>&amp;lt; &lt;b>   © ¬in ¬it; &"}
+{"id": "edge: entities", "src": "<p>&amp;lt; &lt;b&gt; &nbsp; &copy; &notin &notit; &amp</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>&amp;lt; &lt;b>   © ¬in ¬it; &"}
+{"id": "edge: entities", "src": "<p>&amp;lt; &lt;b&gt; &nbsp; &copy; &notin &notit; &amp</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>&amplt; &LTb>   © ¬in ¬it; &"}
+{"id": "edge: entity_attr", "src": "<a href='?a=1&amp;b=2&copy=3'>x</a>", "opts": {}, "min": "<a href=\"?a=1&b=2&copy=3\">x</a>"}
+{"id": "edge: entity_attr", "src": "<a href='?a=1&amp;b=2&copy=3'>x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=\"?a=1&b=2&copy=3\">x</a>"}
+{"id": "edge: entity_attr", "src": "<a href='?a=1&amp;b=2&copy=3'>x</a>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<a href=\"?a=1&b=2&copy=3\">x</a>"}
+{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {}, "min": "<p> a <p>"}
+{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p> a <p>"}
+{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p> a <p>"}
+{"id": "edge: comment_in_text", "src": "<p>a<!-- c -->b</p>", "opts": {}, "min": "<p>ab"}
+{"id": "edge: comment_in_text", "src": "<p>a<!-- c -->b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab"}
+{"id": "edge: comment_in_text", "src": "<p>a<!-- c -->b</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a<!-- c -->b"}
+{"id": "edge: conditional_comment", "src": "<!--[if IE]><p>ie</p><![endif]--><p>x</p>", "opts": {}, "min": "<p>x"}
+{"id": "edge: conditional_comment", "src": "<!--[if IE]><p>ie</p><![endif]--><p>x</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>x"}
+{"id": "edge: conditional_comment", "src": "<!--[if IE]><p>ie</p><![endif]--><p>x</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<!--[if IE]><p>ie</p><![endif]--><p>x"}
+{"id": "edge: svg", "src": "<svg viewBox='0 0 10 10'><path d='M 0 0 L 10 10'/><text x=1> a  b </text><foreignObject><p> c </p></foreignObject></svg>", "opts": {}, "min": "<svg viewbox=\"0 0 10 10\"><path d=\"M 0 0 L 10 10\"/><text x=1>a b</text><foreignobject><p>c</p></foreignobject></svg>"}
+{"id": "edge: svg", "src": "<svg viewBox='0 0 10 10'><path d='M 0 0 L 10 10'/><text x=1> a  b </text><foreignObject><p> c </p></foreignObject></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg viewbox=\"0 0 10 10\"><path d=\"M 0 0 L 10 10\"/><text x=1>a b</text><foreignobject><p>c</p></foreignobject></svg>"}
+{"id": "edge: svg", "src": "<svg viewBox='0 0 10 10'><path d='M 0 0 L 10 10'/><text x=1> a  b </text><foreignObject><p> c </p></foreignObject></svg>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<svg viewbox=\"0 0 10 10\"><path d=\"M 0 0 L 10 10\"/><text x=1>a b</text><foreignobject><p>c</p></foreignobject></svg>"}
+{"id": "edge: math", "src": "<math><mi> x </mi><mo> + </mo></math>", "opts": {}, "min": "<math><mi> x </mi><mo> + </mo></math>"}
+{"id": "edge: math", "src": "<math><mi> x </mi><mo> + </mo></math>", "opts": {"minify_css": true, "minify_js": true}, "min": "<math><mi> x </mi><mo> + </mo></math>"}
+{"id": "edge: math", "src": "<math><mi> x </mi><mo> + </mo></math>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<math><mi> x </mi><mo> + </mo></math>"}
+{"id": "edge: template", "src": "<template><p> a </p><td>b</td></template>", "opts": {}, "min": "<template><p>a</p><td>b</template>"}
+{"id": "edge: template", "src": "<template><p> a </p><td>b</td></template>", "opts": {"minify_css": true, "minify_js": true}, "min": "<template><p>a</p><td>b</template>"}
+{"id": "edge: template", "src": "<template><p> a </p><td>b</td></template>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<template><p>a</p><td>b</template>"}
+{"id": "edge: noscript", "src": "<noscript><p> a </p></noscript>", "opts": {}, "min": "<noscript><p>a</p></noscript>"}
+{"id": "edge: noscript", "src": "<noscript><p> a </p></noscript>", "opts": {"minify_css": true, "minify_js": true}, "min": "<noscript><p>a</p></noscript>"}
+{"id": "edge: noscript", "src": "<noscript><p> a </p></noscript>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<noscript><p>a</p></noscript>"}
+{"id": "edge: iframe_text", "src": "<iframe> a  b </iframe>", "opts": {}, "min": "<iframe> a  b </iframe>"}
+{"id": "edge: iframe_text", "src": "<iframe> a  b </iframe>", "opts": {"minify_css": true, "minify_js": true}, "min": "<iframe> a  b </iframe>"}
+{"id": "edge: iframe_text", "src": "<iframe> a  b </iframe>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<iframe> a  b </iframe>"}
+{"id": "edge: title_ws", "src": "<title>  a   b  </title>", "opts": {}, "min": "<title>  a   b  </title>"}
+{"id": "edge: title_ws", "src": "<title>  a   b  </title>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>  a   b  </title>"}
+{"id": "edge: title_ws", "src": "<title>  a   b  </title>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<title>  a   b  </title>"}
+{"id": "edge: script_json", "src": "<script type='application/ld+json'> {\"a\":  1} </script>", "opts": {}, "min": "<script type=application/ld+json> {\"a\":  1} </script>"}
+{"id": "edge: script_json", "src": "<script type='application/ld+json'> {\"a\":  1} </script>", "opts": {"minify_css": true, "minify_js": true}, "min": "<script type=application/ld+json> {\"a\":  1} </script>"}
+{"id": "edge: script_json", "src": "<script type='application/ld+json'> {\"a\":  1} </script>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<script type=application/ld+json> {\"a\":  1} </script>"}
+{"id": "edge: script_tmpl", "src": "<script type='text/template'> <p>  x </p> </script>", "opts": {}, "min": "<script type=text/template> <p>  x </p> </script>"}
+{"id": "edge: script_tmpl", "src": "<script type='text/template'> <p>  x </p> </script>", "opts": {"minify_css": true, "minify_js": true}, "min": "<script type=text/template> <p>  x </p> </script>"}
+{"id": "edge: script_tmpl", "src": "<script type='text/template'> <p>  x </p> </script>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<script type=text/template> <p>  x </p> </script>"}
+{"id": "edge: style_media", "src": "<style media='print'> a { b: c } </style>", "opts": {}, "min": "<style media=print>a { b: c }</style>"}
+{"id": "edge: style_media", "src": "<style media='print'> a { b: c } </style>", "opts": {"minify_css": true, "minify_js": true}, "min": "<style media=print>a{b:c}</style>"}
+{"id": "edge: style_media", "src": "<style media='print'> a { b: c } </style>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<style media=print>a{b:c}</style>"}
+{"id": "edge: unquoted_attr", "src": "<a title='a b' data-x='a\"b' data-y=\"a'b\" data-z='a`b' data-w='=x'>x</a>", "opts": {}, "min": "<a data-w=\"=x\" data-x='a\"b' data-y=\"a'b\" data-z=\"a`b\" title=\"a b\">x</a>"}
+{"id": "edge: unquoted_attr", "src": "<a title='a b' data-x='a\"b' data-y=\"a'b\" data-z='a`b' data-w='=x'>x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a data-w=\"=x\" data-x='a\"b' data-y=\"a'b\" data-z=\"a`b\" title=\"a b\">x</a>"}
+{"id": "edge: unquoted_attr", "src": "<a title='a b' data-x='a\"b' data-y=\"a'b\" data-z='a`b' data-w='=x'>x</a>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<a data-w=\"=x\"data-x='a\"b'data-y=\"a'b\"data-z=\"a`b\"title=\"a b\">x</a>"}
+{"id": "edge: attr_newline", "src": "<a title='a\nb'>x</a>", "opts": {}, "min": "<a title=\"a\nb\">x</a>"}
+{"id": "edge: attr_newline", "src": "<a title='a\nb'>x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a title=\"a\nb\">x</a>"}
+{"id": "edge: attr_newline", "src": "<a title='a\nb'>x</a>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<a title=\"a\nb\">x</a>"}
+{"id": "edge: self_closing_div", "src": "<div/>x</div><p>y</p>", "opts": {}, "min": "<div>x</div><p>y"}
+{"id": "edge: self_closing_div", "src": "<div/>x</div><p>y</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div>x</div><p>y"}
+{"id": "edge: self_closing_div", "src": "<div/>x</div><p>y</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<div>x</div><p>y"}
+{"id": "edge: void_closing", "src": "<br></br><p>x</p>", "opts": {}, "min": "<br><br><p>x"}
+{"id": "edge: void_closing", "src": "<br></br><p>x</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<br><br><p>x"}
+{"id": "edge: void_closing", "src": "<br></br><p>x</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<br><br><p>x"}
+{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {}, "min": "<title>x</title>text <meta charset=utf-8><body>b"}
+{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title>text <meta charset=utf-8><body>b"}
+{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<title>x</title>text <meta charset=utf-8><body>b"}
+{"id": "edge: body_attrs", "src": "<html lang=en><head></head><body class=x>b</body></html>", "opts": {}, "min": "<html lang=en><body class=x>b"}
+{"id": "edge: body_attrs", "src": "<html lang=en><head></head><body class=x>b</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<html lang=en><body class=x>b"}
+{"id": "edge: body_attrs", "src": "<html lang=en><head></head><body class=x>b</body></html>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<html lang=en><body class=x>b"}
+{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {}, "min": "<span></span><p><div></div>"}
+{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span></span><p><div></div>"}
+{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<span></span><p><div></div>"}
+{"id": "edge: doctype_quirks", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x", "opts": {}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x"}
+{"id": "edge: doctype_quirks", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x"}
+{"id": "edge: doctype_quirks", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x"}
+{"id": "edge: doctype_html", "src": "<!doctype HTML><p>x", "opts": {}, "min": "<!doctype html><p>x"}
+{"id": "edge: doctype_html", "src": "<!doctype HTML><p>x", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><p>x"}
+{"id": "edge: doctype_html", "src": "<!doctype HTML><p>x", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<!doctype html><p>x"}
+{"id": "edge: plaintext", "src": "<plaintext> a </b>  b", "opts": {}, "min": "<plaintext> a </b>  b"}
+{"id": "edge: plaintext", "src": "<plaintext> a </b>  b", "opts": {"minify_css": true, "minify_js": true}, "min": "<plaintext> a </b>  b"}
+{"id": "edge: plaintext", "src": "<plaintext> a </b>  b", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<plaintext> a </b>  b"}
+{"id": "edge: xmp", "src": "<xmp> <b>  a </b> </xmp>", "opts": {}, "min": "<xmp> <b>  a </b> </xmp>"}
+{"id": "edge: xmp", "src": "<xmp> <b>  a </b> </xmp>", "opts": {"minify_css": true, "minify_js": true}, "min": "<xmp> <b>  a </b> </xmp>"}
+{"id": "edge: xmp", "src": "<xmp> <b>  a </b> </xmp>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<xmp> <b>  a </b> </xmp>"}
+{"id": "edge: dl", "src": "<dl><dt>a</dt> <dd>b</dd> <dt>c</dt></dl>", "opts": {}, "min": "<dl><dt>a<dd>b<dt>c</dt></dl>"}
+{"id": "edge: dl", "src": "<dl><dt>a</dt> <dd>b</dd> <dt>c</dt></dl>", "opts": {"minify_css": true, "minify_js": true}, "min": "<dl><dt>a<dd>b<dt>c</dt></dl>"}
+{"id": "edge: dl", "src": "<dl><dt>a</dt> <dd>b</dd> <dt>c</dt></dl>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<dl><dt>a<dd>b<dt>c</dt></dl>"}
+{"id": "edge: ruby", "src": "<ruby>a<rp>(</rp><rt>b</rt><rp>)</rp></ruby>", "opts": {}, "min": "<ruby>a<rp>(<rt>b<rp>)</ruby>"}
+{"id": "edge: ruby", "src": "<ruby>a<rp>(</rp><rt>b</rt><rp>)</rp></ruby>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ruby>a<rp>(<rt>b<rp>)</ruby>"}
+{"id": "edge: ruby", "src": "<ruby>a<rp>(</rp><rt>b</rt><rp>)</rp></ruby>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<ruby>a<rp>(<rt>b<rp>)</ruby>"}
+{"id": "edge: colgroup", "src": "<table><colgroup><col></colgroup><tbody><tr><td>x</td></tr></tbody></table>", "opts": {}, "min": "<table><colgroup><col></colgroup><tbody><tr><td>x</table>"}
+{"id": "edge: colgroup", "src": "<table><colgroup><col></colgroup><tbody><tr><td>x</td></tr></tbody></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><colgroup><col></colgroup><tbody><tr><td>x</table>"}
+{"id": "edge: colgroup", "src": "<table><colgroup><col></colgroup><tbody><tr><td>x</td></tr></tbody></table>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<table><colgroup><col></colgroup><tbody><tr><td>x</table>"}
+{"id": "edge: nested_tables", "src": "<table><tr><td><table><tr><td>x</td></tr></table></td></tr></table>", "opts": {}, "min": "<table><tr><td><table><tr><td>x</table></table>"}
+{"id": "edge: nested_tables", "src": "<table><tr><td><table><tr><td>x</td></tr></table></td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><tr><td><table><tr><td>x</table></table>"}
+{"id": "edge: nested_tables", "src": "<table><tr><td><table><tr><td>x</td></tr></table></td></tr></table>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<table><tr><td><table><tr><td>x</table></table>"}
+{"id": "edge: form_in_p", "src": "<p>a<form><input></form>b</p>", "opts": {}, "min": "<p>a<form><input></form>b<p>"}
+{"id": "edge: form_in_p", "src": "<p>a<form><input></form>b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<form><input></form>b<p>"}
+{"id": "edge: form_in_p", "src": "<p>a<form><input></form>b</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a<form><input></form>b<p>"}
+{"id": "edge: mixed_case", "src": "<DIV CLASS=A><P>x</P></DIV>", "opts": {}, "min": "<div class=A><p>x</div>"}
+{"id": "edge: mixed_case", "src": "<DIV CLASS=A><P>x</P></DIV>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div class=A><p>x</div>"}
+{"id": "edge: mixed_case", "src": "<DIV CLASS=A><P>x</P></DIV>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<div class=A><p>x</div>"}
+{"id": "edge: cdata_html", "src": "<p><![CDATA[x]]></p>", "opts": {}, "min": "<p><![CDATA[x]]>"}
+{"id": "edge: cdata_html", "src": "<p><![CDATA[x]]></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><![CDATA[x]]>"}
+{"id": "edge: cdata_html", "src": "<p><![CDATA[x]]></p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p><![CDATA[x]]>"}
+{"id": "edge: cdata_svg", "src": "<svg><![CDATA[ a < b ]]></svg>", "opts": {}, "min": "<svg><![CDATA[ a < b ]]></svg>"}
+{"id": "edge: cdata_svg", "src": "<svg><![CDATA[ a < b ]]></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><![CDATA[ a < b ]]></svg>"}
+{"id": "edge: cdata_svg", "src": "<svg><![CDATA[ a < b ]]></svg>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<svg><![CDATA[ a < b ]]></svg>"}
+{"id": "edge: bogus_comment", "src": "<p>a<?php echo 1 ?>b</p><p>c<!x>d</p>", "opts": {}, "min": "<p>a<?php echo 1 ?>b<p>c<!x>d"}
+{"id": "edge: bogus_comment", "src": "<p>a<?php echo 1 ?>b</p><p>c<!x>d</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<?php echo 1 ?>b<p>c<!x>d"}
+{"id": "edge: bogus_comment", "src": "<p>a<?php echo 1 ?>b</p><p>c<!x>d</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a<?php echo 1 ?>b<p>c<!x>d"}
+{"id": "edge: ampersand_text", "src": "<p>AT&T &amp T & T &#38; &#x26;</p>", "opts": {}, "min": "<p>AT&T & T & T & &"}
+{"id": "edge: ampersand_text", "src": "<p>AT&T &amp T & T &#38; &#x26;</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>AT&T & T & T & &"}
+{"id": "edge: ampersand_text", "src": "<p>AT&T &amp T & T &#38; &#x26;</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>AT&T & T & T & &"}
+{"id": "edge: lt_text", "src": "<p>a &lt; b &lt;b&gt; c &lt;/p&gt;</p>", "opts": {}, "min": "<p>a &lt; b &lt;b> c &lt;/p>"}
+{"id": "edge: lt_text", "src": "<p>a &lt; b &lt;b&gt; c &lt;/p&gt;</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a &lt; b &lt;b> c &lt;/p>"}
+{"id": "edge: lt_text", "src": "<p>a &lt; b &lt;b&gt; c &lt;/p&gt;</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a < b &LTb> c &LT/p>"}
+{"id": "edge: summary_ws", "src": "<details><summary> a </summary> b </details>", "opts": {}, "min": "<details><summary>a</summary> b</details>"}
+{"id": "edge: summary_ws", "src": "<details><summary> a </summary> b </details>", "opts": {"minify_css": true, "minify_js": true}, "min": "<details><summary>a</summary> b</details>"}
+{"id": "edge: summary_ws", "src": "<details><summary> a </summary> b </details>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<details><summary>a</summary> b</details>"}
+{"id": "edge: video", "src": "<video controls> <source src=a> </video>", "opts": {}, "min": "<video controls><source src=a></video>"}
+{"id": "edge: video", "src": "<video controls> <source src=a> </video>", "opts": {"minify_css": true, "minify_js": true}, "min": "<video controls><source src=a></video>"}
+{"id": "edge: video", "src": "<video controls> <source src=a> </video>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<video controls><source src=a></video>"}
+{"id": "edge: inline_svg_ws", "src": "<p>a <svg width=1 height=1></svg> b</p>", "opts": {}, "min": "<p>a <svg height=1 width=1></svg> b"}
+{"id": "edge: inline_svg_ws", "src": "<p>a <svg width=1 height=1></svg> b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <svg height=1 width=1></svg> b"}
+{"id": "edge: inline_svg_ws", "src": "<p>a <svg width=1 height=1></svg> b</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a <svg height=1 width=1></svg> b"}
+{"id": "edge: span_nl", "src": "<p><span>a</span>\n<span>b</span></p>", "opts": {}, "min": "<p><span>a</span> <span>b</span>"}
+{"id": "edge: span_nl", "src": "<p><span>a</span>\n<span>b</span></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><span>a</span> <span>b</span>"}
+{"id": "edge: span_nl", "src": "<p><span>a</span>\n<span>b</span></p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p><span>a</span> <span>b</span>"}
+{"id": "edge: label_nl", "src": "<p>\n  <a href=x>one</a>\n  <a href=y>two</a>\n</p>", "opts": {}, "min": "<p><a href=x>one</a> <a href=y>two</a>"}
+{"id": "edge: label_nl", "src": "<p>\n  <a href=x>one</a>\n  <a href=y>two</a>\n</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><a href=x>one</a> <a href=y>two</a>"}
+{"id": "edge: label_nl", "src": "<p>\n  <a href=x>one</a>\n  <a href=y>two</a>\n</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p><a href=x>one</a> <a href=y>two</a>"}

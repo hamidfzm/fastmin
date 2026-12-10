@@ -1,0 +1,200 @@
+"""Tests for the installed fastmin package. Standard library only.
+
+Run against an installed wheel, from outside the source tree:
+    python -m unittest discover -s tests
+"""
+
+import json
+import os
+import threading
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+import fastmin
+
+ALL = {"minify_css": True, "minify_js": True}
+
+
+class Api(unittest.TestCase):
+    def test_str_in_str_out(self):
+        self.assertEqual(fastmin.minify_html("<p>  a  </p>"), "<p>a")
+
+    def test_bytes_in_bytes_out(self):
+        self.assertEqual(fastmin.minify_html(b"<p>  a  </p>"), b"<p>a")
+        self.assertEqual(fastmin.minify_html(bytearray(b"<p> a </p>")), b"<p>a")
+
+    def test_empty(self):
+        self.assertEqual(fastmin.minify_html(""), "")
+        self.assertEqual(fastmin.minify_css(""), "")
+        self.assertEqual(fastmin.minify_js(""), "")
+
+    def test_rejects_unknown_option(self):
+        with self.assertRaises(TypeError):
+            fastmin.minify_html("<p>", keep_coments=True)
+
+    def test_rejects_wrong_type(self):
+        for fn in (fastmin.minify_html, fastmin.minify_css, fastmin.minify_js):
+            with self.assertRaises(TypeError):
+                fn(123)
+
+    def test_every_option_is_accepted(self):
+        opts = {name: True for name in fastmin._FLAGS}
+        self.assertIsInstance(fastmin.minify_html("<p>a</p>", **opts), str)
+
+    def test_options(self):
+        src = "<p>a<!-- c --></p>"
+        self.assertEqual(fastmin.minify_html(src), "<p>a")
+        self.assertEqual(fastmin.minify_html(src, keep_comments=True), "<p>a<!-- c -->")
+        self.assertEqual(fastmin.minify_html(src, keep_closing_tags=True), "<p>a</p>")
+
+
+class Safety(unittest.TestCase):
+    def test_unicode_round_trip(self):
+        src = "<p>  سلام   دنیا 🌍  &amp; 日本語 </p>"
+        self.assertEqual(fastmin.minify_html(src), "<p>سلام دنیا 🌍 & 日本語")
+
+    def test_invalid_utf8_bytes_do_not_crash(self):
+        out = fastmin.minify_html(b"<p>\xff\xfe  x</p><style>a{b:c}\xff</style>", **ALL)
+        self.assertIsInstance(out, bytes)
+        self.assertIn(b"\xff", out)
+        self.assertEqual(fastmin.minify_css(b"a{\xff}"), b"a{\xff}")
+        self.assertEqual(fastmin.minify_js(b"x\xff"), b"x\xff")
+
+    def test_nul_bytes(self):
+        self.assertIn("\x00", fastmin.minify_html("<p>a\x00b</p>"))
+
+    def test_large_input(self):
+        src = "<div>  <p class='a  b'> text  </p>\n</div>" * 20000
+        out = fastmin.minify_html(src, **ALL)
+        self.assertLess(len(out), len(src))
+
+    def test_deep_input_fits_a_small_thread_stack(self):
+        # A stack overflow kills the process, so every engine must bound its
+        # recursion. 512 KiB is below every default thread stack Python uses.
+        n = 100_000
+        cases = [
+            (fastmin.minify_html, "<div>" * n + "x"),
+            (fastmin.minify_html, "<div style='a:" + "(" * n + "'>x</div>"),
+            (fastmin.minify_css, "a{" * n),
+            (fastmin.minify_css, "a{b:" + "(" * n + "}"),
+            (fastmin.minify_css, "@media x{" * n),
+            (fastmin.minify_js, "(" * n),
+            (fastmin.minify_js, "[" * n + "]" * n),
+            (fastmin.minify_js, "{" * n),
+            (fastmin.minify_js, "`${" * n),
+            (fastmin.minify_js, "f(function(){" * 5000),
+        ]
+        errors = []
+
+        def run():
+            for fn, src in cases:
+                try:
+                    fn(src, **ALL) if fn is fastmin.minify_html else fn(src)
+                except Exception as e:  # noqa: BLE001
+                    errors.append(e)
+
+        old = threading.stack_size(512 * 1024)
+        try:
+            t = threading.Thread(target=run)
+            t.start()
+            t.join()
+        finally:
+            threading.stack_size(old)
+        self.assertEqual(errors, [])
+
+    def test_textarea_and_pre_keep_whitespace(self):
+        src = "<textarea>  a   b\n</textarea><pre>  a   b\n</pre>"
+        out = fastmin.minify_html(src, **ALL)
+        self.assertIn("  a   b\n</textarea>", out)
+        self.assertIn("  a   b\n</pre>", out)
+
+
+class FlaskHtmlminRegressions(unittest.TestCase):
+    """Corruptions the regex CSS step in Flask-HTMLmin 4.0 caused."""
+
+    def test_style_tag_text_inside_script_strings(self):
+        src = ("<script>var a='<style>'; // note\nrun();\n"
+               "var b='</style>';</script>")
+        out = fastmin.minify_html(src, **ALL)
+        self.assertNotIn("// note run()", out)
+        self.assertIn("run()", out)
+        self.assertIn("var b='</style>'", out.replace(" ", "").replace("varb", "var b"))
+
+    def test_data_style_attribute_untouched(self):
+        out = fastmin.minify_html('<div data-style="a ; b : c ;"></div>', **ALL)
+        self.assertIn("a ; b : c ;", out)
+
+    def test_semicolons_inside_quoted_css_strings(self):
+        out = fastmin.minify_html("<p style=\"quotes: ';' ';';\"></p>", **ALL)
+        self.assertIn("';' ';'", out.replace("&#39;", "'"))
+
+    def test_spaces_inside_css_strings(self):
+        out = fastmin.minify_html('<style>p{content:"a   b"}</style>', **ALL)
+        self.assertIn('"a   b"', out)
+
+    def test_style_text_inside_textarea_untouched(self):
+        src = "<textarea><style>a  {  b : c }</style></textarea>"
+        out = fastmin.minify_html(src, **ALL)
+        self.assertIn("<style>a  {  b : c }</style>", out)
+
+    def test_unclosed_style(self):
+        out = fastmin.minify_html("<p>x</p><style>a { b: c }", **ALL)
+        self.assertIn("<p>x", out)
+
+
+class BrowserVerifiedCases(unittest.TestCase):
+    """Outputs in tools/verify/cases.jsonl were proven equivalent to their
+    inputs in Chromium (tools/verify/equiv.mjs). A changed output needs that
+    proof again before the file is updated."""
+
+    def test_outputs_are_unchanged(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "tools", "verify", "cases.jsonl")
+        with open(path, encoding="utf-8") as f:
+            cases = [json.loads(line) for line in f if line.strip()]
+        self.assertGreater(len(cases), 200)
+        for c in cases:
+            with self.subTest(c["id"], src=c["src"], opts=c["opts"]):
+                self.assertEqual(fastmin.minify_html(c["src"], **c["opts"]), c["min"])
+
+
+class Threads(unittest.TestCase):
+    PAGE = ("<html><head><style>a { color : red ; }</style></head><body>"
+            + "<div class='x'>  <p>  hello   world  </p>  </div>\n" * 3000
+            + "<script>let  x = 1; // c\n</script></body></html>")
+
+    def test_concurrent_results_match_sequential(self):
+        pages = [self.PAGE.replace("hello", f"hello{i}") for i in range(16)]
+        expected = [fastmin.minify_html(p, **ALL) for p in pages]
+        with ThreadPoolExecutor(16) as pool:
+            for _ in range(5):
+                got = list(pool.map(lambda p: fastmin.minify_html(p, **ALL), pages))
+                self.assertEqual(got, expected)
+
+    @unittest.skipIf((os.cpu_count() or 1) < 4, "needs 4+ CPUs")
+    def test_gil_is_released(self):
+        page = self.PAGE * 4
+
+        def work():
+            for _ in range(4):
+                fastmin.minify_html(page, **ALL)
+
+        t = time.perf_counter()
+        work()
+        work()
+        work()
+        work()
+        sequential = time.perf_counter() - t
+        threads = [threading.Thread(target=work) for _ in range(4)]
+        t = time.perf_counter()
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        parallel = time.perf_counter() - t
+        # Holding the GIL would make parallel ~= sequential.
+        self.assertLess(parallel, sequential * 0.75, (parallel, sequential))
+
+
+if __name__ == "__main__":
+    unittest.main()
