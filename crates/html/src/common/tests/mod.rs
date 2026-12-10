@@ -24,7 +24,7 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   );
 
   // collapse destroy whole and trim whitespace
-  t.insert(b"<ul>   \n&#32;   </ul>", b"<ul></ul>");
+  t.insert(b"<ul>   \n&#32;   </ul>", b"<ul> </ul>");
   t.insert(b"<ul>   \n&#32;a   </ul>", b"<ul>a</ul>");
   t.insert(b"<ul>   \n&#32;a   b   </ul>", b"<ul>a b</ul>");
   t.insert(
@@ -33,7 +33,8 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   );
   t.insert(
     b"<svg> <path> </path> <path> </path> </svg>",
-    b"<svg><path></path><path></path></svg>",
+    // One space stays in each path so `:empty` matches as before.
+    b"<svg><path> </path><path> </path></svg>",
   );
   // Tag names should be case insensitive.
   t.insert(b"<uL>   \n&#32;a   b   </UL>", b"<ul>a b</ul>");
@@ -105,9 +106,14 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
     b"<ul><li>1<li>2<li>3</ul>",
   );
   t.insert(b"<rt></rt>", b"<rt>");
+  // Outside a <ruby>, <rp> does not close an open <rt>, so `</rt>` stays.
   t.insert(
     b"<rt></rt><rp>1</rp><div></div>",
-    b"<rt><rp>1</rp><div></div>",
+    b"<rt></rt><rp>1</rp><div></div>",
+  );
+  t.insert(
+    b"<ruby><rt></rt><rp>1</rp></ruby>",
+    b"<ruby><rt><rp>1</ruby>",
   );
   t.insert(b"<div><rt></rt></div>", b"<div><rt></div>");
   t.insert(
@@ -158,21 +164,18 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   t.insert(b"<a b=/&gt&lt;a></a>", br#"<a b="/><a"></a>"#);
   t.insert(b"<a b=hello></a>", b"<a b=hello></a>");
 
-  // class attr value minification
-  t.insert(b"<a class=&#x20;c></a>", b"<a class=c></a>");
+  // class values stay as written: attribute selectors see their spaces.
   t.insert(
     b"<a class=&#x20;c&#x20&#x20;d&#x20></a>",
-    b"<a class=\"c d\"></a>",
+    b"<a class=\" c  d \"></a>",
   );
-  t.insert(b"<a class=&#x20&#x20&#x20;&#x20></a>", b"<a></a>");
-  t.insert(b"<a class=\"  c\n \n  \"></a>", b"<a class=c></a>");
-  t.insert(b"<a class=\"  c\n \nd  \"></a>", b"<a class=\"c d\"></a>");
-  t.insert(b"<a class=\"  \n \n  \"></a>", b"<a></a>");
-  t.insert(b"<a class='  c\n \n  '></a>", b"<a class=c></a>");
-  t.insert(b"<a class='  c\n \nd  '></a>", b"<a class=\"c d\"></a>");
-  t.insert(b"<a class='  \n \n  '></a>", b"<a></a>");
+  t.insert(
+    b"<a class=\"  c\n \nd  \"></a>",
+    b"<a class=\"  c\n \nd  \"></a>",
+  );
+  t.insert(b"<a class='  \n \n  '></a>", b"<a class=\"  \n \n  \"></a>");
   // Attribute names should be case insensitive.
-  t.insert(b"<a CLasS='  \n \n  '></a>", b"<a></a>");
+  t.insert(b"<a CLasS=c></a>", b"<a class=c></a>");
 
   // d attr value minification
   t.insert(b"<svg><path d=&#x20;c /></svg>", b"<svg><path d=c /></svg>");
@@ -182,7 +185,7 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   );
   t.insert(
     b"<svg><path d=&#x20;&#x20&#x20&#x20 /></svg>",
-    b"<svg><path/></svg>",
+    b"<svg><path d /></svg>",
   );
   t.insert(
     b"<svg><path d=\"  c\n \n  \" /></svg>",
@@ -194,7 +197,7 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   );
   t.insert(
     b"<svg><path d=\"  \n \n  \" /></svg>",
-    b"<svg><path/></svg>",
+    b"<svg><path d /></svg>",
   );
   t.insert(
     b"<svg><path d='  c\n \n  ' /></svg>",
@@ -204,9 +207,15 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
     b"<svg><path d='  c\n \nd  ' /></svg>",
     b"<svg><path d=\"c d\"/></svg>",
   );
-  t.insert(b"<svg><path d='  \n \n  ' /></svg>", b"<svg><path/></svg>");
+  t.insert(
+    b"<svg><path d='  \n \n  ' /></svg>",
+    b"<svg><path d /></svg>",
+  );
   // Attribute names should be case insensitive.
-  t.insert(b"<svg><path D='  \n \n  ' /></svg>", b"<svg><path/></svg>");
+  t.insert(
+    b"<svg><path D='  \n \n  ' /></svg>",
+    b"<svg><path d /></svg>",
+  );
 
   // boolean attr value removal
   // Only empty or self-named values are dropped; others may be read by scripts.
@@ -271,7 +280,8 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   t.insert(b"&#x2E", b".");
   t.insert(b"&#x2F", b"/");
   t.insert(b"&#x2f", b"/");
-  t.insert(b"&#x00", b"\0");
+  // Browsers decode a NUL reference to U+FFFD.
+  t.insert(b"&#x00", "\u{FFFD}".as_bytes());
   t.insert(b"&#x30", b"0");
   t.insert(b"&#x0030", b"0");
   t.insert(b"&#x000000000000000000000000000000000000000000030", b"0");
@@ -411,7 +421,8 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   );
 
   // processing instructions
-  t.insert(b"<?php hello??? >>  ?>", b"<?php hello??? >>  ?>");
+  // Browsers end `<?` at the first `>`; the rest is text.
+  t.insert(b"<?php hello??? >>  ?>", b"<?php hello??? >> ?>");
   t.insert(b"av<?xml 1.0 ?>g", b"av<?xml 1.0 ?>g");
 
   // self closing svg

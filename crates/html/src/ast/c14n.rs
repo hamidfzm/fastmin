@@ -133,7 +133,7 @@ pub fn c14n_serialise_ast<T: Write>(out: &mut T, node: &NodeData) -> std::io::Re
     NodeData::Instruction { code, .. } => {
       out.write_all(b"<?")?;
       out.write_all(code)?;
-      out.write_all(b"?>")?;
+      out.write_all(b">")?;
     }
     NodeData::RcdataContent { typ: _, text } => {
       out.write_all(&TEXT_REPLACER.replace_all(text))?;

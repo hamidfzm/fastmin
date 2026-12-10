@@ -49,7 +49,11 @@ pub fn encode_entities(
               0
             }
             _ => {
-              if must_end_with_semicolon {
+              // The entity's own name follows, and in an attribute value
+              // browsers leave `&amp` before a letter, digit or `=` as is.
+              if must_end_with_semicolon
+                || (in_attr_val && code.get(1).is_some_and(|&c| ALPHANUMERIC_OR_EQUALS[c]))
+              {
                 res.extend_from_slice(b"&amp;");
               } else {
                 res.extend_from_slice(b"&amp");

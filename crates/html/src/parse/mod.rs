@@ -35,6 +35,11 @@ pub struct Code<'c> {
   /// Set when the input needs tree-building rules this parser does not
   /// model; the caller then keeps the input as is.
   pub unsupported: bool,
+  /// Whether a leading doctype selects a mode where `<table>` closes `<p>`.
+  pub no_quirks: bool,
+  /// Set once text or a start tag has made browsers create the body, after
+  /// which `<html>`, `<head>` and `<body>` start tags are ignored.
+  pub body_started: bool,
 }
 
 #[derive(Copy, Clone)]
@@ -51,6 +56,8 @@ impl<'c> Code<'c> {
       seen_head_close: false,
       seen_body_open: false,
       open: Vec::new(),
+      no_quirks: false,
+      body_started: false,
       unsupported: false,
     }
   }

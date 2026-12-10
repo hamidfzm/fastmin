@@ -69,13 +69,24 @@ fn test_keep_ssi_comments() {
 }
 
 #[test]
-fn test_keep_input_type_text_attr() {
-  eval(b"<input type=\"text\">", b"<input>");
-  let cfg = Cfg {
-    keep_input_type_text_attr: true,
-    ..Cfg::default()
-  };
-  eval_with_cfg(b"<input type=\"TExt\">", b"<input type=text>", &cfg);
+fn test_attributes_at_their_default_stay() {
+  // `input[type=text]`, `form[method=get]` and `[class]` selectors match them.
+  // Case is kept: `getAttribute` returns it.
+  eval(b"<input type=\"TExt\">", b"<input type=TExt>");
+  eval(b"<form method=get class=\"\">", b"<form class method=get>");
+  eval(
+    b"<button type=submit></button>",
+    b"<button type=submit></button>",
+  );
+  // Script and style never render.
+  eval(
+    b"<script type=\"text/javascript\">a</script>",
+    b"<script>a</script>",
+  );
+  eval(
+    b"<style type=text/css media=all>a{}</style>",
+    b"<style>a{}</style>",
+  );
 }
 
 #[test]
@@ -170,7 +181,7 @@ fn test_removal_of_html_and_head_opening_tags() {
   // The tag should be dropped if it has no attributes after minification.
   eval_without_keep_html_head(
     b"<!DOCTYPE html><html style='  '><head>  <meta> <body>",
-    b"<!doctype html><meta><body>",
+    b"<!doctype html><html style><meta><body>",
   );
 }
 
@@ -269,8 +280,11 @@ fn test_style_attr_minification() {
     // Named colors are kept; upstream's lightningcss rewrote them.
     br#"<div style=color:yellow></div>"#,
   );
-  // `style` attributes are removed if fully minified away.
-  eval_with_css_min(br#"<div style="  /*  */   "></div>"#, br#"<div></div>"#);
+  // An empty `style` stays: `[style]` selectors match it.
+  eval_with_css_min(
+    br#"<div style="  /*  */   "></div>"#,
+    br#"<div style></div>"#,
+  );
 }
 
 // Upstream minify-html 0.18.1 changed the meaning of these attributes; each
@@ -308,7 +322,8 @@ fn test_attribute_meaning_is_kept() {
     (b"x<label> y </label>z", b"x<label> y </label>z"),
     (b"<a>x</a> <script></script> <a>y</a>", b"<a>x</a> <script></script><a>y</a>"),
     // Whitespace runs split by comments collapse into one; trimming crosses comments.
-    (b"<p><!----> <!----> <!----> <!----></p>", b"<p>"),
+    // The whitespace keeps the `p` from matching `:empty`.
+    (b"<p><!----> <!----> <!----> <!----></p>", b"<p> "),
     (b"<p>a <!----> b</p>", b"<p>a  b"),
     (b"<svg><text>a <textPath> b </textPath></text></svg>", b"<svg><text>a <textpath> b </textpath></text></svg>"),
     (b"<svg><foreignObject><p>a <b>b</b> c</p></foreignObject></svg>", // `</foreignObject>` does not close an open <p>, so `</p>` stays.
@@ -316,12 +331,12 @@ fn test_attribute_meaning_is_kept() {
     // Browsers keep the first of duplicate attributes.
     (b"<a href=first href=second>x</a>", b"<a href=first>x</a>"),
     (b"<p class=a CLASS=b>x</p>", b"<p class=a>x"),
-    // Still minified: genuinely redundant or boolean.
-    (b"<input type=text disabled=disabled>", b"<input disabled>"),
+    // Boolean values still collapse; default-valued attributes stay.
+    (b"<input type=text disabled=disabled>", b"<input disabled type=text>"),
     (b"<div hidden=hidden crossorigin=anonymous></div>", b"<div crossorigin hidden></div>"),
     (b"<div hidden=UNTIL-FOUND></div>", b"<div hidden=UNTIL-FOUND></div>"),
     (b"<img crossorigin=USE-CREDENTIALS>", b"<img crossorigin=USE-CREDENTIALS>"),
-    (b"<form method=get></form>", b"<form></form>"),
+    (b"<form method=get></form>", b"<form method=get></form>"),
   ] {
     eval_with_cfg(src, expected, &Cfg::new());
   }
@@ -484,7 +499,8 @@ fn test_head_ends_where_browsers_end_it() {
   // content, so whitespace between inline elements there is kept.
   eval(
     b"<html><head><title>t</title>{% a %} <b>x</b> <i>y</i></head><body>z",
-    b"<html><head><title>t</title>{% a %} <b>x</b> <i>y</i><body>z",
+    // The text started the body, so browsers ignore the later `<body>`.
+    b"<html><head><title>t</title>{% a %} <b>x</b> <i>y</i>z",
   );
   eval(
     b"<html><head><meta charset=utf-8><div>a</div> <span>b</span></head>",
@@ -538,4 +554,76 @@ fn test_content_after_closed_body_is_kept_as_is() {
     b"<html><body>a",
   );
   eval(b"<html><body>a </body> </html> ", b"<html><body>a");
+}
+
+#[test]
+fn test_whitespace_only_content_keeps_empty_from_matching() {
+  // `div:empty` and `p:empty` must not start matching.
+  eval(b"<div> </div><span>x</span>", b"<div> </div><span>x</span>");
+  eval(b"<div><p> <!-- c --> </p></div>", b"<div><p> </div>");
+}
+
+#[test]
+fn test_foreign_elements_keep_tags_html_would_omit() {
+  eval(b"<svg><html /><rect /></svg>", b"<svg><html/><rect/></svg>");
+  eval(
+    b"<svg><option>a</option><option>b</option><td>c</td><td>d</td></svg>",
+    b"<svg><option>a</option><option>b</option><td>c</td><td>d</td></svg>",
+  );
+}
+
+#[test]
+fn test_tags_browsers_ignore_before_or_after_the_body_starts() {
+  // Before the body exists, browsers ignore a stray `</p>`.
+  eval_without_keep_html_head(b"<title>t</title></p><p>y", b"<title>t</title><p>y");
+  eval_without_keep_html_head(b"<!doctype html></p><p>a", b"<!doctype html><p>a");
+  // Once it exists, `<head>` is ignored and the whitespace stays body text.
+  eval_without_keep_html_head(b"<b>a</b> <head></head> <b>b</b>", b"<b>a</b> <b>b</b>");
+}
+
+#[test]
+fn test_whitespace_stays_where_display_may_differ() {
+  // A style that sets `display` may make a block inline.
+  eval(
+    b"<span>a</span> <p style=\"display:inline\">b</p> <span>c</span>",
+    b"<span>a</span> <p style=display:inline>b</p> <span>c</span>",
+  );
+  // `noscript` renders inline when scripting is off.
+  eval(
+    b"<span>a</span> <noscript><b>x</b></noscript> <span>b</span>",
+    b"<span>a</span> <noscript><b>x</b></noscript> <span>b</span>",
+  );
+  // An option lays out its content inline, blocks included.
+  eval(
+    b"<option>a<section>b </section>c</option>",
+    b"<option>a<section>b </section>c",
+  );
+  // `white-space: pre` inherits into SVG.
+  eval(
+    b"<pre><svg><text>a    b</text></svg></pre>",
+    b"<pre><svg><text>a    b</text></svg></pre>",
+  );
+}
+
+#[test]
+fn test_attribute_named_equals_is_kept_as_is() {
+  eval(b"<p 1 x=2 = y>t</p>", b"<p 1 x=2 = y>t</p>");
+}
+
+#[test]
+fn test_noscript_ends_in_the_same_place_with_scripting_on_or_off() {
+  // A normal noscript is minified.
+  eval(
+    b"<noscript><img src=\"a\"></noscript>",
+    b"<noscript><img src=a></noscript>",
+  );
+  // With scripting off, `</noscript>` under an open `li` is ignored; with it
+  // on, the raw text ends there. The readings disagree, so nothing changes.
+  for src in [
+    b"<noscript><li> x </noscript> y".as_slice(),
+    b"<noscript><!-- </noscript> --></noscript>",
+    b"<div><noscript><p>a</div> b",
+  ] {
+    eval(src, src);
+  }
 }

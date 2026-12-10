@@ -67,9 +67,14 @@ fn parse_numeric_entity(
   if let Some(b';') = code.get(read_next) {
     read_next += 1;
   };
-  // Browsers decode to a replacement character (U+FFFD) if malformed.
+  // Browsers decode to a replacement character (U+FFFD) if malformed or
+  // NUL, and read 0x80 to 0x9F as windows-1252.
   let char = Some(value)
-    .filter(|_| digits <= max_digits)
+    .filter(|&v| digits <= max_digits && v != 0)
+    .map(|v| match v {
+      0x80..=0x9F => WINDOWS_1252[(v - 0x80) as usize],
+      v => v,
+    })
     .and_then(from_u32)
     .unwrap_or('\u{FFFD}');
   ParsedEntity {
@@ -77,6 +82,14 @@ fn parse_numeric_entity(
     decoded: Decoded::Numeric(char),
   }
 }
+
+/// What `&#128;` to `&#159;` decode to: the spec's windows-1252 table, with
+/// the five unassigned bytes left as they are.
+const WINDOWS_1252: [u32; 32] = [
+  0x20AC, 0x81, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039,
+  0x0152, 0x8D, 0x017D, 0x8F, 0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC,
+  0x2122, 0x0161, 0x203A, 0x0153, 0x9D, 0x017E, 0x0178,
+];
 
 fn parse_entity(code: &[u8], in_attr_val: bool) -> ParsedEntity {
   match ENTITY.longest_matching_prefix(code) {

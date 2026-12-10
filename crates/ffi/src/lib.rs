@@ -10,14 +10,13 @@ use std::slice;
 
 /// Bit positions of `Cfg` fields in the `flags` argument. Keep in sync with
 /// `_FLAGS` in `python/fastmin/__init__.py`.
-const FLAGS: [fn(&mut Cfg); 15] = [
+const FLAGS: [fn(&mut Cfg); 14] = [
   |c| c.allow_noncompliant_unquoted_attribute_values = true,
   |c| c.allow_optimal_entities = true,
   |c| c.allow_removing_spaces_between_attributes = true,
   |c| c.keep_closing_tags = true,
   |c| c.keep_comments = true,
   |c| c.keep_html_and_head_opening_tags = true,
-  |c| c.keep_input_type_text_attr = true,
   |c| c.keep_ssi_comments = true,
   |c| c.minify_css = true,
   |c| c.minify_doctype = true,
@@ -160,6 +159,6 @@ mod tests {
   #[test]
   fn flags_cover_every_cfg_field() {
     assert!(cfg_from_flags(1 << 4).keep_comments);
-    assert!(cfg_from_flags(1 << 14).remove_processing_instructions);
+    assert!(cfg_from_flags(1 << 13).remove_processing_instructions);
   }
 }

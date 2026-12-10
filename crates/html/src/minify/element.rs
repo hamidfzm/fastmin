@@ -10,6 +10,7 @@ use crate::minify::attr::minify_attr;
 use crate::minify::attr::AttrMinified;
 use crate::minify::content::is_kept_non_content;
 use crate::minify::content::minify_content;
+use crate::minify::content::sets_display;
 use std::collections::HashMap;
 
 #[allow(clippy::too_many_arguments)]
@@ -43,6 +44,7 @@ pub fn minify_element(
   let is_script_with_language =
     tag_name == b"script" && attributes.contains_key(b"language".as_ref());
 
+  let inline_by_style = ns == Namespace::Html && sets_display(&attributes);
   for (name, value) in attributes {
     match minify_attr(
       cfg,
@@ -75,13 +77,16 @@ pub fn minify_element(
   let first_child = children
     .iter()
     .find(|c| !matches!(c, NodeData::Text { value } if is_all_whitespace(value)));
-  let can_omit_opening_tag = (tag_name == b"html" || tag_name == b"head")
+  // Omission rules are for HTML elements; SVG and MathML ones of the same name keep their tags.
+  let can_omit_opening_tag = ns == Namespace::Html
+    && (tag_name == b"html" || tag_name == b"head")
     && quoted.len() + unquoted.len() == 0
     && !cfg.keep_html_and_head_opening_tags
     && raw_attributes.is_none()
     && !first_child.is_some_and(|c| is_kept_non_content(cfg, c));
-  let can_omit_closing_tag = !cfg.keep_closing_tags
-    && (can_omit_as_before(tag_name, next_sibling_as_element_tag_name)
+  let can_omit_closing_tag = ns == Namespace::Html
+    && !cfg.keep_closing_tags
+    && (can_omit_as_before(parent, tag_name, next_sibling_as_element_tag_name)
       || (is_last_child_text_or_element_node && can_omit_as_last_node(parent, tag_name)));
 
   if let Some(raw) = raw_attributes {
@@ -135,8 +140,15 @@ pub fn minify_element(
     cfg,
     out,
     ns.of_children(tag_name),
-    descendant_of_pre || (ns == Namespace::Html && matches!(tag_name, b"pre" | b"listing")),
-    tag_name,
+    descendant_of_pre
+      || (ns == Namespace::Html
+        && (matches!(tag_name, b"pre" | b"listing")
+          // Browsers lay out an option's content inline, blocks included, so
+          // an option with elements keeps its whitespace as written.
+          || (tag_name == b"option" && children.iter().any(|c| matches!(c, NodeData::Element { .. }))))),
+    // A `style` that sets `display` makes the default rules for the tag
+    // unreliable; `span` rules keep all rendered whitespace.
+    if inline_by_style { b"span" } else { tag_name },
     children,
   );
 

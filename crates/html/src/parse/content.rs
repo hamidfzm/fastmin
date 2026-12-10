@@ -7,6 +7,7 @@ use crate::common::spec::tag::ns::breaks_out_of_foreign_content;
 use crate::common::spec::tag::ns::Namespace;
 use crate::common::spec::tag::omission::can_omit_as_before;
 use crate::common::spec::tag::void::VOID_TAGS;
+use crate::common::whitespace::is_all_whitespace;
 use crate::entity::decode::decode_entities;
 use crate::parse::bang::parse_bang;
 use crate::parse::comment::parse_comment;
@@ -51,7 +52,7 @@ fn maybe_ignore_html_head_body(
 ) -> ContentType {
   match (typ, name, parent) {
     (OpeningTag, b"html", _) => {
-      if code.seen_html_open {
+      if code.seen_html_open || code.seen_head_open || code.body_started {
         IgnoredTag
       } else {
         code.seen_html_open = true;
@@ -59,7 +60,7 @@ fn maybe_ignore_html_head_body(
       }
     }
     (OpeningTag, b"head", _) => {
-      if code.seen_head_open {
+      if code.seen_head_open || code.body_started || !matches!(parent, b"" | b"html") {
         IgnoredTag
       } else {
         code.seen_head_open = true;
@@ -79,7 +80,7 @@ fn maybe_ignore_html_head_body(
       typ
     }
     (OpeningTag, b"body", _) => {
-      if code.seen_body_open {
+      if code.seen_body_open || code.body_started {
         IgnoredTag
       } else {
         code.seen_body_open = true;
@@ -88,6 +89,36 @@ fn maybe_ignore_html_head_body(
     }
     _ => typ,
   }
+}
+
+/// Whether a doctype named `html` with these public and system identifiers
+/// selects no-quirks or limited-quirks mode, where `<table>` closes an open
+/// `<p>`. Unknown identifiers count as quirks mode, which keeps the `</p>`.
+fn table_closes_p(legacy: &[u8]) -> bool {
+  let l = legacy.to_ascii_lowercase();
+  let ids: Vec<&[u8]> = l
+    .split(|&c| c == b'"' || c == b'\'')
+    .skip(1)
+    .step_by(2)
+    .collect();
+  let kw = l.trim_ascii_start();
+  if kw.is_empty() {
+    return true;
+  };
+  if kw.starts_with(b"system") {
+    return ids.len() == 1
+      && ids[0] != b"http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd";
+  };
+  if !kw.starts_with(b"public") || ids.is_empty() {
+    return false;
+  };
+  let public = ids[0];
+  public.starts_with(b"-//w3c//dtd xhtml 1.0 ")
+    || public == b"-//w3c//dtd xhtml 1.1//en"
+    || public == b"-//w3c//dtd html 4.01//en"
+    || (ids.len() == 2
+      && (public.starts_with(b"-//w3c//dtd html 4.01 transitional//")
+        || public.starts_with(b"-//w3c//dtd html 4.01 frameset//")))
 }
 
 /// Start tags the "in head" insertion mode keeps in the head.
@@ -195,7 +226,7 @@ pub struct ParsedContent {
 pub fn parse_content(
   code: &mut Code,
   ns: Namespace,
-  _grandparent: &[u8],
+  grandparent: &[u8],
   parent: &[u8],
 ) -> ParsedContent {
   // We assume the closing tag has been omitted until we see one explicitly before EOF (or it has been omitted as per the spec).
@@ -233,6 +264,9 @@ pub fn parse_content(
     };
     if text_len > 0 {
       let text = decode_entities(code.slice_and_shift(text_len), false);
+      if !is_all_whitespace(&text) {
+        code.body_started = true;
+      };
       match nodes.last_mut() {
         Some(NodeData::Text { value }) => value.extend_from_slice(&text),
         _ => nodes.push(NodeData::Text { value: text }),
@@ -253,14 +287,40 @@ pub fn parse_content(
       } else if typ == OpeningTag && parent == b"head" && !belongs_in_head(&name) {
         // Browsers close the head first.
         typ = OmittedClosingTag;
+      } else if typ == OpeningTag
+        && matches!(
+          name.as_slice(),
+          b"caption"
+            | b"col"
+            | b"colgroup"
+            | b"tbody"
+            | b"td"
+            | b"tfoot"
+            | b"th"
+            | b"thead"
+            | b"tr"
+        )
+        && !code
+          .open
+          .iter()
+          .any(|(n, ns)| *ns == Namespace::Html && matches!(n.as_slice(), b"table" | b"template"))
+      {
+        // Outside a table, browsers ignore table-part start tags. Before the
+        // body exists such a tag still creates it, which moves later
+        // `<script>` and `<style>` out of the head; that is not modelled.
+        if code.body_started {
+          typ = IgnoredTag;
+        } else {
+          code.unsupported = true;
+        };
       } else if typ == OpeningTag {
         debug_assert!(!name.is_empty());
-        match tree::start_tag(&code.open, &name) {
+        match tree::start_tag(&code.open, &name, code.no_quirks) {
           // Closes the current element; ancestors are closed as the parse unwinds.
           Some(tree::Action::CloseAncestor) => typ = OmittedClosingTag,
           Some(_) => code.unsupported = true,
           None => {
-            if can_omit_as_before(parent, &name) {
+            if can_omit_as_before(grandparent, parent, &name) {
               // The upcoming opening tag implicitly closes the current element e.g. `<tr><td>(current position)<td>`.
               typ = OmittedClosingTag;
             };
@@ -280,6 +340,8 @@ pub fn parse_content(
           tree::Action::Ignore => IgnoredTag,
           // Close the current element; the parent levels see the same tag again.
           tree::Action::CloseAncestor => OmittedClosingTag,
+          // Before the body exists, browsers ignore end tags, `</br>` aside.
+          tree::Action::EmptyP if !code.body_started => IgnoredTag,
           tree::Action::EmptyP => StrayP,
           tree::Action::Br => StrayBr,
           tree::Action::Unsupported => {
@@ -288,7 +350,13 @@ pub fn parse_content(
           }
         };
       };
-      typ = maybe_ignore_html_head_body(code, typ, parent, &name);
+      // In SVG and MathML these are ordinary foreign elements.
+      if ns == Namespace::Html {
+        typ = maybe_ignore_html_head_body(code, typ, parent, &name);
+      };
+      if typ == OpeningTag && !belongs_in_head(&name) {
+        code.body_started = true;
+      };
     };
     match typ {
       Text => break,
@@ -298,9 +366,42 @@ pub fn parse_content(
         break;
       }
       Instruction => nodes.push(parse_instruction(code)),
+      // In SVG and MathML, CDATA is text that runs to `]]>`; in HTML it is a bogus comment.
+      Bang
+        if code
+          .open
+          .last()
+          .is_some_and(|(_, ns)| *ns != Namespace::Html)
+          && code.as_slice().starts_with(b"<![CDATA[") =>
+      {
+        let len = code
+          .as_slice()
+          .windows(3)
+          .position(|w| w == b"]]>")
+          .map_or(code.rem(), |m| m + 3);
+        nodes.push(NodeData::Opaque {
+          raw_source: code.copy_and_shift(len),
+        });
+      }
       Bang => nodes.push(parse_bang(code)),
       Comment => nodes.push(parse_comment(code)),
-      Doctype => nodes.push(parse_doctype(code)),
+      Doctype => {
+        let doctype = parse_doctype(code);
+        // Browsers read only a doctype that comes before any content.
+        if parent.is_empty()
+          && nodes.iter().all(|n| match n {
+            NodeData::Text { value } => value.iter().all(|c| c.is_ascii_whitespace()),
+            n => matches!(
+              n,
+              NodeData::Comment { .. } | NodeData::Bang { .. } | NodeData::Instruction { .. }
+            ),
+          })
+        {
+          code.no_quirks =
+            matches!(&doctype, NodeData::Doctype { legacy, .. } if table_closes_p(legacy));
+        };
+        nodes.push(doctype);
+      }
       MalformedLeftChevronSlash => {
         code.shift(match crate::common::search::memchr(b'>', code.as_slice()) {
           Some(m) => m + 1,
@@ -320,6 +421,7 @@ pub fn parse_content(
       }
       StrayP | StrayBr => {
         parse_tag(code);
+        code.body_started = true;
         let p = typ == StrayP;
         nodes.push(NodeData::Element {
           attributes: Default::default(),

@@ -4,7 +4,8 @@
 // For each pair, both documents are loaded in sandboxed iframes (no scripts,
 // no network) in headless Chromium and compared on: quirks mode, element
 // tree with attributes, text nodes, rendered innerText, CSSOM of every
-// <style> and style attribute (browser-normalized). Every classic and module
+// <style> and style attribute (browser-normalized), and the computed style
+// of every element (which catches attribute selectors and :empty). Every classic and module
 // script is parsed with Node's bundled acorn and the ASTs must be equal,
 // which also catches broken automatic semicolon insertion.
 //
@@ -97,6 +98,10 @@ window.describe = async function (html) {
   const doc = f.contentDocument;
   const EXACT = new Set(["pre", "textarea", "listing", "plaintext", "xmp"]);
   const tree = [], styles = [], scripts = [];
+  const PROPS = ["display", "visibility", "position", "float", "color", "background-color", "font-family", "font-size",
+    "font-weight", "font-style", "text-decoration-line", "text-transform", "white-space", "list-style-type",
+    "border-top-style", "border-top-width", "margin-top", "margin-left", "padding-top", "padding-left", "opacity", "content"];
+  const computed = (c) => { const s = getComputedStyle(c); return PROPS.map((p) => s.getPropertyValue(p)).join("|"); };
   const cssOf = (sheet) => { try { return [...sheet.cssRules].map((r) => r.cssText).join("\n"); } catch (e) { return "ERR " + e; } };
   // Text split only by comments is one run of text once the comments go.
   const walk = (n, depth, exact) => {
@@ -112,20 +117,20 @@ window.describe = async function (html) {
         flush();
         const viewport = c.localName === "meta" && (c.getAttribute("name") || "").toLowerCase() === "viewport";
         const attrs = [...c.attributes].filter((a) => a.name !== "style")
-          .map((a) => [a.name, a.name === "class" ? a.value.trim().split(/[ \t\n\f\r]+/).join(" ")
+          .map((a) => [a.name,
             // The viewport parser treats whitespace as a separator.
-            : viewport && a.name === "content" ? a.value.replace(/[ \t\n\f\r]+/g, "") : a.value])
+            viewport && a.name === "content" ? a.value.replace(/[ \t\n\f\r]+/g, "") : a.value])
           // Attribute order carries no meaning and the minifier sorts them.
           .sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0));
         const style = c.getAttribute("style") === null ? null : (c.style ? c.style.cssText : c.getAttribute("style"));
-        tree.push({ d: depth, tag: c.localName, ns: c.namespaceURI, attrs, style });
+        tree.push({ d: depth, tag: c.localName, ns: c.namespaceURI, attrs, style, cs: computed(c) });
         const name = c.localName;
         if (name === "style" && c.sheet) styles.push(cssOf(c.sheet));
         if (name === "script") {
           scripts.push({ type: c.getAttribute("type"), text: c.textContent });
           continue;
         }
-        if (name === "template") walk(c.content, depth + 1, exact);
+        if (name === "template" && c.content) walk(c.content, depth + 1, exact);
         walk(c, depth + 1, exact || EXACT.has(name));
       } else if (c.nodeType === 3) {
         text = (text ?? "") + c.data;
@@ -166,10 +171,16 @@ function ast(text, module) {
   }
 }
 
-// Attribute removed by the minifier because it equals the spec default.
+// Attribute removed by the minifier because it equals the spec default. Only
+// <script> and <style> lose such attributes: they never render, so no
+// selector can style them differently. Anywhere else a dropped attribute is
+// a difference.
 const DEFAULTS = JSON.parse(readFileSync(new URL("../../crates/html/data/html-data_2023013104.0.0.json", import.meta.url)));
 function redundant(tag, ns, name, value) {
-  if (tag === "script" && name === "type" && JS_TYPES.has(value.toLowerCase()) && value.toLowerCase() !== "module") return true;
+  if (ns !== "http://www.w3.org/1999/xhtml" || (tag !== "script" && tag !== "style")) return false;
+  // Browsers strip whitespace from `type` before matching it.
+  const type = value.trim().toLowerCase();
+  if (tag === "script" && name === "type" && JS_TYPES.has(type) && type !== "module") return true;
   const space = ns === "http://www.w3.org/2000/svg" ? "svg" : "html";
   const byTag = DEFAULTS.attributes[name]?.[space];
   const cfg = byTag && (byTag["*"] || byTag[tag]);
@@ -205,7 +216,8 @@ function diffTree(a, b) {
       continue;
     }
     if (x.tag !== y.tag || x.ns !== y.ns || x.d !== y.d) return `element ${JSON.stringify(x)} vs ${JSON.stringify(y)}`;
-    if (normCss(x.style) !== normCss(y.style) && !(x.style !== null && y.style === null && x.style === "")) return `style attr on <${x.tag}>: ${JSON.stringify(x.style)} vs ${JSON.stringify(y.style)}`;
+    if (normCss(x.style) !== normCss(y.style)) return `style attr on <${x.tag}>: ${JSON.stringify(x.style)} vs ${JSON.stringify(y.style)}`;
+    if (x.cs !== y.cs) return `computed style of <${x.tag}> at ${i}: ${x.cs} vs ${y.cs}`;
     const ma = new Map(x.attrs), mb = new Map(y.attrs);
     for (const [k, v] of ma) {
       if (!mb.has(k)) {
@@ -246,9 +258,18 @@ function normCss(s) {
       continue;
     }
     if (/\s/.test(c)) { space = true; continue; }
+    if (c === "\\") {
+      // An escape such as `\'` in a selector is part of an identifier, not a quote.
+      if (space && out.length) push(" ");
+      space = false;
+      push(s.slice(i, i + 2));
+      i++;
+      continue;
+    }
     if (c === "@") prelude = /^@(media|supports|container|import)\b/.test(s.slice(i, i + 12));
     if (c === "{" || c === ";") prelude = false;
-    const tight = ",()".includes(prev) || ",()".includes(c)
+    // A space before `(` matters after an identifier: `a (b)` is not the function `a(b)`.
+    const tight = ",()".includes(prev) || ",)".includes(c) || (c === "(" && !identChar.test(prev) && prev !== "-")
       || (depth > 0 && ("*/".includes(prev) || "*/".includes(c)))
       || (prelude && depth > 0 && (prev === ":" || c === ":"));
     if (space && out.length && !tight) push(" ");

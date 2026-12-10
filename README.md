@@ -10,7 +10,7 @@ fastmin.minify_css("a { color : red ; }")
 fastmin.minify_js("let  x = 1; // note")
 ```
 
-`minify_html` accepts `str` or UTF-8 `bytes` and returns the same type. All options are keyword flags and off by default. `minify_css` and `minify_js` return their input unchanged when it cannot be minified safely.
+`minify_html` accepts `str` or UTF-8 bytes (`bytes`, `bytearray` or `memoryview`). It returns `str` for `str` input and `bytes` otherwise. All options are keyword flags and off by default. `minify_css` and `minify_js` return their input unchanged when it cannot be minified safely.
 
 The native library is loaded with `ctypes`, which releases the GIL, so threads minify in parallel. Calls share no state and are thread safe. One wheel per platform covers every Python 3.11+ version, including free-threaded builds.
 
@@ -24,14 +24,13 @@ The native library is loaded with `ctypes`, which releases the GIL, so threads m
 | `keep_ssi_comments` | Keep `<!--# ... -->` server-side include comments. |
 | `keep_closing_tags` | Keep end tags that HTML allows to omit. |
 | `keep_html_and_head_opening_tags` | Keep `<html>` and `<head>` start tags. |
-| `keep_input_type_text_attr` | Keep `type=text` on `<input>`. |
 | `minify_doctype` | Write the doctype as `<!doctypehtml>`, which browsers accept but validators reject. |
 | `remove_bangs` | Remove `<!...>` declarations other than the doctype. |
 | `remove_processing_instructions` | Remove `<?...?>`. |
 | `preserve_brace_template_syntax` | Leave `{{ }}`, `{% %}` and `{# #}` template code alone. |
 | `preserve_chevron_percent_template_syntax` | Leave `<% %>` template code alone. |
 | `allow_optimal_entities` | Use the shortest character references, even where the spec calls them a parse error. |
-| `allow_noncompliant_unquoted_attribute_values` | Unquote attribute values that browsers accept but the spec does not allow. |
+| `allow_noncompliant_unquoted_attribute_values` | Unquote attribute values that browsers accept but the spec does not allow, such as `a=b`. Takes effect only together with `allow_optimal_entities`. |
 | `allow_removing_spaces_between_attributes` | Drop the space between attributes where browsers still split them. |
 
 The `allow_*` options produce output that browsers read correctly but validators reject. What the minifier changes, and where it deliberately differs from minify-html, is listed in [docs/differences.md](docs/differences.md).

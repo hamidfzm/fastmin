@@ -19,7 +19,6 @@ _FLAGS = (
     "keep_closing_tags",
     "keep_comments",
     "keep_html_and_head_opening_tags",
-    "keep_input_type_text_attr",
     "keep_ssi_comments",
     "minify_css",
     "minify_doctype",
@@ -76,7 +75,8 @@ def _call(fn, src, arg):
 def minify_html(src, **options):
     """Minify an HTML document or fragment.
 
-    ``src`` is ``str`` or UTF-8 ``bytes``; the result has the same type.
+    ``src`` is ``str`` or UTF-8 bytes; the result is ``str`` for ``str``
+    input and ``bytes`` otherwise.
     Options are keyword flags, all off by default: ``minify_css``,
     ``minify_js``, ``keep_comments``, ``keep_closing_tags``, and the rest of
     the names in ``fastmin._FLAGS``.

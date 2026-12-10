@@ -30,5 +30,14 @@ t("a{b:c}", "a{b: c}", false);
 t('var(--a, "x")', 'var(--a,"x")', true);
 t('"x" , b', '"x",b', true);
 
+t(".a\\'x { b: c , d }", ".a\\'x{b:c,d}", false);
+t(".a\\'x { b: f( c , d ) }", ".a\\'x { b: f(c,d) }", true);
+t(".a\\'x .b", ".a\\'x.b", false);
+
+t("a (b)", "a(b)", false);
+t("and (x)", "and(x)", false);
+t("calc(1px + (2px))", "calc(1px +(2px))", true);
+t("f(a) (b)", "f(a)(b)", true);
+
 if (bad) process.exit(1);
 console.log("normCss checks passed");

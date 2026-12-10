@@ -90,7 +90,8 @@ static HTML_TAG_WHITESPACE_MINIFICATION: LazyLock<
   m.insert(b"iframe", CONTENT_FIRST);
   m.insert(b"label", FORMATTING);
   m.insert(b"li", CONTENT_FIRST);
-  m.insert(b"noscript", CONTENT_FIRST);
+  // Inline when scripting is off, not rendered when it is on.
+  m.insert(b"noscript", FORMATTING);
   m.insert(b"output", FORMATTING);
   m.insert(b"progress", CONTENT_FIRST);
   m.insert(b"slot", FORMATTING);
@@ -280,11 +281,13 @@ pub fn get_whitespace_minification_for_tag(
   tag_name: &[u8],
   descendant_of_pre: bool,
 ) -> &'static WhitespaceMinification {
+  // `white-space: pre` inherits into SVG and MathML too.
+  if descendant_of_pre {
+    return WHITESPACE_SENSITIVE;
+  };
   match ns {
     Namespace::Html => {
-      if descendant_of_pre {
-        WHITESPACE_SENSITIVE
-      } else if tag_name.is_empty() {
+      if tag_name.is_empty() {
         ROOT
       } else {
         HTML_TAG_WHITESPACE_MINIFICATION

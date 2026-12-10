@@ -23,7 +23,8 @@ fn test_encode_entities_does_not_encode_valid_named_entities_inside_an_attr_valu
   );
   assert_eq!(
     std::str::from_utf8(&out).unwrap(),
-    "https://a.com/b?c  = d&param=123&param;&amplt&ampmdash;"
+    // `&amp` before a letter is not decoded in an attribute, so `&amp;` stays.
+    "https://a.com/b?c  = d&param=123&param;&amp;lt&amp;mdash;"
   );
 }
 

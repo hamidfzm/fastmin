@@ -276,7 +276,13 @@ pub fn end_tag(open: &OpenElements, name: &[u8]) -> Action {
         Action::Ignore
       }
     }
-    _ if is_special(name, Namespace::Html) => in_scope(open, Scope::Default, |n| n == name),
+    // The "in body" end tags closed by scope. Other special elements, such as
+    // `noscript`, fall to "any other end tag" below.
+    b"address" | b"applet" | b"article" | b"aside" | b"blockquote" | b"button" | b"center"
+    | b"dd" | b"details" | b"dialog" | b"dir" | b"div" | b"dl" | b"dt" | b"fieldset"
+    | b"figcaption" | b"figure" | b"footer" | b"header" | b"hgroup" | b"listing" | b"main"
+    | b"marquee" | b"menu" | b"nav" | b"object" | b"ol" | b"pre" | b"search" | b"section"
+    | b"summary" | b"ul" => in_scope(open, Scope::Default, |n| n == name),
     _ => {
       // "Any other end tag": the nearest match, unless a special element comes first.
       let mut found = None;
@@ -341,12 +347,15 @@ fn closes_p(name: &[u8]) -> bool {
       | b"plaintext"
       | b"hr"
       | b"xmp"
+      | b"table"
   )
 }
 
 /// Whether `<name>` closes open elements first, per the "in body" rules for
 /// `li`, `dd`/`dt` and the start tags that close a `<p>`.
-pub fn start_tag(open: &OpenElements, name: &[u8]) -> Option<Action> {
+/// `no_quirks` is false when the document may be in quirks mode, where
+/// `<table>` nests inside an open `<p>` instead.
+pub fn start_tag(open: &OpenElements, name: &[u8], no_quirks: bool) -> Option<Action> {
   let item: &[&[u8]] = match name {
     b"li" => &[b"li"],
     b"dd" | b"dt" => &[b"dd", b"dt"],
@@ -364,6 +373,9 @@ pub fn start_tag(open: &OpenElements, name: &[u8]) -> Option<Action> {
   };
   if closes_p(name) {
     if let Some(k) = in_scope(open, Scope::Button, |n| n == b"p") {
+      if name == b"table" && !no_quirks {
+        return Some(Action::Unsupported);
+      };
       return Some(close_above(open, k));
     };
   };
@@ -458,19 +470,27 @@ mod tests {
   #[test]
   fn start_tags() {
     assert!(matches!(
-      start_tag(&open(&["p", "span"]), b"div"),
+      start_tag(&open(&["p", "span"]), b"div", true),
       Some(Action::CloseAncestor)
     ));
     assert!(matches!(
-      start_tag(&open(&["p", "b"]), b"div"),
+      start_tag(&open(&["p", "b"]), b"div", true),
       Some(Action::Unsupported)
     ));
-    assert!(start_tag(&open(&["p", "button"]), b"div").is_none());
+    assert!(start_tag(&open(&["p", "button"]), b"div", true).is_none());
     assert!(matches!(
-      start_tag(&open(&["ul", "li", "span"]), b"li"),
+      start_tag(&open(&["ul", "li", "span"]), b"li", true),
       Some(Action::CloseAncestor)
     ));
-    assert!(start_tag(&open(&["li", "ul"]), b"li").is_none());
-    assert!(start_tag(&open(&["p"]), b"span").is_none());
+    assert!(start_tag(&open(&["li", "ul"]), b"li", true).is_none());
+    assert!(start_tag(&open(&["p"]), b"span", true).is_none());
+    assert!(matches!(
+      start_tag(&open(&["p"]), b"table", true),
+      Some(Action::CloseAncestor)
+    ));
+    assert!(matches!(
+      start_tag(&open(&["p"]), b"table", false),
+      Some(Action::Unsupported)
+    ));
   }
 }

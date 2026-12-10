@@ -111,7 +111,7 @@ static P_CLOSING_TAG_OMISSION_RULE: LazyLock<ClosingTagOmissionRule> = LazyLock:
   followed_by.insert(b"p");
   followed_by.insert(b"pre");
   followed_by.insert(b"section");
-  followed_by.insert(b"table");
+  // Not `table`: in quirks mode it nests inside the `p`.
   followed_by.insert(b"ul");
 
   let mut is_last_tags = HashSet::<&'static [u8]>::default();
@@ -331,9 +331,17 @@ pub fn can_omit_as_last_node(parent: &[u8], child: &[u8]) -> bool {
 }
 
 // Use an empty slice for `before` or `after` if no previous/next sibling element.
-pub fn can_omit_as_before(before: &[u8], after: &[u8]) -> bool {
-  CLOSING_TAG_OMISSION_RULES
-    .get(before)
-    .filter(|r| r.followed_by.contains(after))
-    .is_some()
+pub fn can_omit_as_before(parent: &[u8], before: &[u8], after: &[u8]) -> bool {
+  // `<optgroup>` closes an open optgroup only in a `<select>`, and `<rt>` or
+  // `<rp>` close an open one only in a `<ruby>`; elsewhere they nest.
+  let in_container = match before {
+    b"optgroup" => parent == b"select",
+    b"rt" | b"rp" => matches!(parent, b"ruby" | b"rtc"),
+    _ => true,
+  };
+  in_container
+    && CLOSING_TAG_OMISSION_RULES
+      .get(before)
+      .filter(|r| r.followed_by.contains(after))
+      .is_some()
 }

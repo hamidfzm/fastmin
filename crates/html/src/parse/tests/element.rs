@@ -49,6 +49,7 @@ fn test_parse_tag() {
       name: b"input".to_vec(),
       self_closing: false,
       raw_attributes: None,
+      truncated: false,
     }
   );
 }

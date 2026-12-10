@@ -50,6 +50,8 @@ pub struct ParsedTag {
   pub name: Vec<u8>,
   pub self_closing: bool,
   pub raw_attributes: Option<Vec<u8>>,
+  /// The input ended before the tag's `>`; browsers drop such a tag.
+  pub truncated: bool,
 }
 
 impl Debug for ParsedTag {
@@ -79,14 +81,18 @@ pub fn parse_tag(code: &mut Code) -> ParsedTag {
       name: elem_name,
       self_closing: raw.ends_with(b"/"),
       raw_attributes: Some(raw),
+      truncated: false,
     };
   };
   let mut attributes = HashMap::default();
   let self_closing;
+  let truncated;
   loop {
     // At the beginning of this loop, the last parsed unit was either the tag name or an attribute (including its value, if it had one).
     let last = code.shift_while_in_lookup(WHITESPACE_OR_SLASH);
-    if code.at_end() || code.shift_if_next(b'>') {
+    let at_end = code.at_end();
+    if at_end || code.shift_if_next(b'>') {
+      truncated = at_end;
       self_closing = last.filter(|&c| c == b'/').is_some();
       // End of tag.
       break;
@@ -100,6 +106,11 @@ pub fn parse_tag(code: &mut Code) -> ParsedTag {
       code.slice_and_shift_while_not_in_lookup(WHITESPACE_OR_SLASH_OR_EQUALS_OR_RIGHT_CHEVRON),
     );
     debug_assert!(!attr_name.is_empty());
+    // An attribute named `=…` would give a preceding valueless attribute a
+    // value once written back; such tags are kept as written.
+    if attr_name[0] == b'=' {
+      code.unsupported = true;
+    };
     attr_name.make_ascii_lowercase();
     // See comment for WHITESPACE_OR_SLASH in codepoints.ts for details of complex attr parsing.
     code.shift_while_in_lookup(WHITESPACE);
@@ -141,6 +152,7 @@ pub fn parse_tag(code: &mut Code) -> ParsedTag {
     name: elem_name,
     self_closing,
     raw_attributes: None,
+    truncated,
   }
 }
 
@@ -233,7 +245,11 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
     attributes,
     self_closing,
     raw_attributes,
+    truncated,
   } = parse_tag(code);
+  if truncated {
+    return NodeData::Text { value: Vec::new() };
+  };
 
   let ns = ns.of_element(&elem_name);
 
@@ -269,6 +285,18 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
     code.shift(code.rem());
     return NodeData::Text { value: Vec::new() };
   };
+  // With scripting on (the usual case) browsers read a noscript's content as
+  // raw text up to the first `</noscript`; with it off, as markup. Both
+  // readings must end the element in the same place.
+  let noscript_end = (ns == Namespace::Html && elem_name == b"noscript").then(|| {
+    let s = code.as_slice();
+    s.windows(11)
+      .position(|w| {
+        w[..10].eq_ignore_ascii_case(b"</noscript")
+          && matches!(w[10], b'\t' | b'\n' | b'\x0c' | b'\r' | b' ' | b'/' | b'>')
+      })
+      .map_or(0, |i| code.rem() - i)
+  });
   code.open.push((elem_name.clone(), ns));
   let ParsedContent {
     closing_tag_omitted,
@@ -292,6 +320,9 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
   };
 
   code.open.pop();
+  if noscript_end.is_some_and(|end| code.rem() != end) {
+    code.unsupported = true;
+  };
 
   if !closing_tag_omitted {
     let closing_tag = parse_tag(code);

@@ -1,4 +1,5 @@
 use super::rcdata::minify_rcdata;
+use crate::ast::AttrVal;
 use crate::ast::NodeData;
 use crate::ast::ScriptOrStyleLang;
 use crate::cfg::Cfg;
@@ -22,6 +23,7 @@ use crate::minify::element::minify_element;
 use crate::minify::instruction::minify_instruction;
 use crate::minify::js::minify_js;
 use crate::minify::js::TopLevelMode;
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 fn build_optimal_chevron_replacer() -> Replacer {
@@ -55,20 +57,35 @@ fn build_whatwg_chevron_replacer() -> Replacer {
 static OPTIMAL_CHEVRON_REPLACER: LazyLock<Replacer> = LazyLock::new(build_optimal_chevron_replacer);
 static WHATWG_CHEVRON_REPLACER: LazyLock<Replacer> = LazyLock::new(build_whatwg_chevron_replacer);
 
-/// The nearest sibling that can render: text or an element, skipping
-/// comments and elements browsers never draw (`display: none`). Whitespace
-/// on either side of those collapses into one run, so whitespace-only text
-/// is skipped too.
-fn sibling<'a>(mut nodes: impl Iterator<Item = &'a NodeData>) -> Option<&'a NodeData> {
-  nodes.find(|n| match n {
+/// Whether `n` can render: text that is not only whitespace, or an element
+/// that browsers draw. Whitespace on either side of anything else collapses
+/// into one run.
+fn renders(n: &NodeData) -> bool {
+  match n {
     NodeData::Text { value } => !is_all_whitespace(value),
     n => is_drawn_element(n),
-  })
+  }
 }
 
+/// Elements the browser's own stylesheet does not hide (`display: none`).
 fn is_drawn_element(n: &NodeData) -> bool {
-  matches!(n, NodeData::Element { name, namespace, .. } if !(*namespace == Namespace::Html
-      && matches!(name.as_slice(), b"script" | b"style" | b"template" | b"link" | b"meta" | b"base" | b"title")))
+  let NodeData::Element {
+    name,
+    namespace,
+    attributes,
+    ..
+  } = n
+  else {
+    return false;
+  };
+  *namespace != Namespace::Html
+    || !(matches!(
+      name.as_slice(),
+      b"script" | b"style" | b"template" | b"link" | b"meta" | b"base" | b"title"
+    ) || (name == b"dialog" && !attributes.contains_key(b"open".as_slice()))
+      || attributes
+        .get(b"hidden".as_slice())
+        .is_some_and(|v| !v.as_slice().eq_ignore_ascii_case(b"until-found")))
 }
 
 /// Whether `n` is a comment-like node that will be written out. Browsers
@@ -86,8 +103,20 @@ pub fn is_kept_non_content(cfg: &Cfg, n: &NodeData) -> bool {
   }
 }
 
+/// Whether a `style` attribute may change the element's `display`. Such an
+/// element is treated as inline, which keeps the whitespace around and
+/// inside it: safe whatever the display turns out to be.
+pub fn sets_display(attributes: &HashMap<Vec<u8>, AttrVal>) -> bool {
+  attributes.get(b"style".as_slice()).is_some_and(|v| {
+    v.as_slice()
+      .windows(7)
+      .any(|w| w.eq_ignore_ascii_case(b"display"))
+  })
+}
+
 fn is_block_element(n: Option<&NodeData>) -> bool {
-  matches!(n, Some(NodeData::Element { name, namespace: Namespace::Html, .. }) if is_block_level(name))
+  matches!(n, Some(NodeData::Element { name, namespace: Namespace::Html, attributes, .. })
+    if is_block_level(name) && !sets_display(attributes))
 }
 
 pub fn minify_content(
@@ -105,12 +134,43 @@ pub fn minify_content(
     trim,
   } = get_whitespace_minification_for_tag(ns, parent, descendant_of_pre);
 
+  // Whitespace-only text keeps an element from matching `:empty`, so an
+  // element whose content would vanish keeps one space.
+  let had_whitespace = !matches!(parent, b"" | b"html" | b"head" | b"body")
+    && nodes
+      .iter()
+      .any(|n| matches!(n, NodeData::Text { value } if !value.is_empty()));
+
   // TODO Document or fix: even though bangs/comments/etc. don't affect layout, we don't collapse/destroy-whole/trim combined text nodes across bangs/comments/etc., as that's too complex and is ambiguous about which nodes should whitespace be deleted from.
+  // The nearest rendering sibling on each side of every node, computed up
+  // front so long runs of comments stay linear: whether one exists, and
+  // whether it is a block-level element. Text only loses whitespace below,
+  // so whether a node renders does not change.
+  let mut prev_rendering = Vec::with_capacity(nodes.len());
+  let mut last = None;
+  for n in &nodes {
+    prev_rendering.push(last);
+    if renders(n) {
+      last = Some(is_block_element(Some(n)));
+    };
+  }
+  let mut next_rendering = vec![None; nodes.len()];
+  last = None;
+  for (i, n) in nodes.iter().enumerate().rev() {
+    next_rendering[i] = last;
+    if renders(n) {
+      last = Some(is_block_element(Some(n)));
+    };
+  }
+  // Whether the nearest earlier non-empty text or drawn element is text
+  // ending in a space.
+  let mut after_space = false;
+
   let mut found_first_text_or_elem = false;
   let mut index_of_last_nonempty_text_or_elem: isize = -1;
   for i in 0..nodes.len() {
     let (previous_nodes, next_nodes) = nodes.split_at_mut(i);
-    let (n, following_nodes) = next_nodes.split_first_mut().unwrap();
+    let (n, _) = next_nodes.split_first_mut().unwrap();
     match n {
       NodeData::Element { name, .. } => {
         if index_of_last_nonempty_text_or_elem > -1 {
@@ -125,6 +185,9 @@ pub fn minify_content(
         };
         found_first_text_or_elem = true;
         index_of_last_nonempty_text_or_elem = i as isize;
+        if is_drawn_element(&*n) {
+          after_space = false;
+        };
       }
       NodeData::Text { value } => {
         if !found_first_text_or_elem {
@@ -144,20 +207,12 @@ pub fn minify_content(
         // turned `<div><a>x</a> <a>y</a></div>` into "xy".
         // Next to a block-level sibling it sits at a line edge, where CSS never
         // renders it, whatever the container.
-        let prev = sibling(previous_nodes.iter().rev());
-        let next = sibling(following_nodes.iter());
+        let (prev, next) = (prev_rendering[i], next_rendering[i]);
         // Whitespace runs separated only by comments or unrendered elements
         // collapse into one, so only the first is needed.
-        let after_space = previous_nodes
-          .iter()
-          .rev()
-          .find(|n| {
-            matches!(n, NodeData::Text { value } if !value.is_empty()) || is_drawn_element(n)
-          })
-          .is_some_and(|n| matches!(n, NodeData::Text { value } if value.ends_with(b" ")));
         if is_all_whitespace(value)
           && ((destroy_whole && (ns != Namespace::Html || prev.is_none() || next.is_none()))
-            || (collapse && (after_space || is_block_element(prev) || is_block_element(next))))
+            || (collapse && (after_space || prev == Some(true) || next == Some(true))))
         {
           value.clear();
         } else if collapse {
@@ -165,6 +220,7 @@ pub fn minify_content(
         };
         if !value.is_empty() {
           index_of_last_nonempty_text_or_elem = i as isize;
+          after_space = value.ends_with(b" ");
         };
       }
       n if is_kept_non_content(cfg, n) => index_of_last_nonempty_text_or_elem = -1,
@@ -186,6 +242,20 @@ pub fn minify_content(
       };
     }
   }
+
+  if had_whitespace
+    && nodes.iter().all(|n| match n {
+      NodeData::Text { value } => value.is_empty(),
+      n => !matches!(n, NodeData::Element { .. } | NodeData::Opaque { .. }),
+    })
+  {
+    if let Some(NodeData::Text { value }) = nodes
+      .iter_mut()
+      .find(|n| matches!(n, NodeData::Text { .. }))
+    {
+      value.push(b' ');
+    };
+  };
 
   for (i, c) in nodes.into_iter().enumerate() {
     match c {

@@ -48,17 +48,17 @@
 {"id": "upstream-issues.md #18", "src": "<script language=\"vbscript\">  x  =  1  </script>", "opts": {"minify_js": true}, "min": "<script language=vbscript>  x  =  1  </script>"}
 {"id": "upstream-issues.md #18", "src": "<script type=\"TEXT/JAVASCRIPT\">  var  a = 1 ;  </script>", "opts": {"minify_js": true}, "min": "<script>var a=1;</script>"}
 {"id": "upstream-issues.md #19", "src": "<xmp>a &amp; b  c</xmp>", "opts": {}, "min": "<xmp>a &amp; b  c</xmp>"}
-{"id": "upstream-issues.md #22", "src": "<p><!----> <!----> <!----> <!----> <!----> <!----> <!----></p>", "opts": {}, "min": "<p>"}
-{"id": "upstream-issues.md #22", "src": "<p><!----> <!----> <!----> <!----> <!----> <!----> <!----></p>", "opts": {"keep_comments": true}, "min": "<p><!----><!----><!----><!----><!----><!----><!---->"}
+{"id": "upstream-issues.md #22", "src": "<p><!----> <!----> <!----> <!----> <!----> <!----> <!----></p>", "opts": {}, "min": "<p> "}
+{"id": "upstream-issues.md #22", "src": "<p><!----> <!----> <!----> <!----> <!----> <!----> <!----></p>", "opts": {"keep_comments": true}, "min": "<p><!----> <!----><!----><!----><!----><!----><!---->"}
 {"id": "upstream-issues.md #23", "src": "<h1>  I  am <i>  italic  </i> and  <a href=x>  link  </a>  ! </h1>", "opts": {}, "min": "<h1>I am <i> italic </i> and <a href=x> link </a> !</h1>"}
 {"id": "parser and attribute fixes", "src": "<x-list><li>a</li></x-list><span>b</span>", "opts": {}, "min": "<x-list><li>a</li></x-list><span>b</span>"}
 {"id": "parser and attribute fixes", "src": "<section><p>a</p></section><p>b</p>", "opts": {}, "min": "<section><p>a</section><p>b"}
-{"id": "parser and attribute fixes", "src": "<td><p>a</p></td>", "opts": {}, "min": "<td><p>a"}
+{"id": "parser and attribute fixes", "src": "<td><p>a</p></td>", "opts": {}, "min": "<td><p>a</p></td>"}
 {"id": "parser and attribute fixes", "src": "<table><tr><td><p>a</p></td><td>b</td></tr></table>", "opts": {}, "min": "<table><tr><td><p>a<td>b</table>"}
 {"id": "parser and attribute fixes", "src": "<body><p>a</p></body>", "opts": {}, "min": "<body><p>a"}
 {"id": "parser and attribute fixes", "src": "<template><b><i>x</template>y", "opts": {}, "min": "<template><b><i>x</template>y"}
 {"id": "parser and attribute fixes", "src": "<base target=_blank><form target=\"\"></form><a target=\"\" href=x>l</a>", "opts": {}, "min": "<base target=_blank><form target></form><a href=x target>l</a>"}
-{"id": "parser and attribute fixes", "src": "<iframe frameborder=\"\"></iframe><iframe frameborder=1></iframe>", "opts": {}, "min": "<iframe frameborder></iframe><iframe></iframe>"}
+{"id": "parser and attribute fixes", "src": "<iframe frameborder=\"\"></iframe><iframe frameborder=1></iframe>", "opts": {}, "min": "<iframe frameborder></iframe><iframe frameborder=1></iframe>"}
 {"id": "parser and attribute fixes", "src": "<video preload=\"\"></video>", "opts": {}, "min": "<video preload></video>"}
 {"id": "parser and attribute fixes", "src": "<picture><source type=\"\" srcset=a.png><img src=b.png></picture>", "opts": {}, "min": "<picture><source srcset=a.png type><img src=b.png></picture>"}
 {"id": "parser and attribute fixes", "src": "<time datetime=\"\">today</time>", "opts": {}, "min": "<time datetime>today</time>"}
@@ -70,7 +70,7 @@
 {"id": "parser and attribute fixes", "src": "<svg><g><rect/></svg>text", "opts": {}, "min": "<svg><g><rect/></svg>text"}
 {"id": "parser and attribute fixes", "src": "<div><svg><g></svg> <b>a</b> <i>b</i></div>", "opts": {}, "min": "<div><svg><g></svg> <b>a</b> <i>b</i></div>"}
 {"id": "parser and attribute fixes", "src": "<svg><p><b>a</b> <i>b</i></p></svg>", "opts": {}, "min": "<svg><p><b>a</b> <i>b</i>"}
-{"id": "parser and attribute fixes", "src": "<svg><g> <span>a</span> <span>b</span></g></svg>", "opts": {}, "min": "<svg><g><span>a</span> <span>b</span>"}
+{"id": "parser and attribute fixes", "src": "<svg><g> <span>a</span> <span>b</span></g></svg>", "opts": {}, "min": "<svg><g> <span>a</span> <span>b</span>"}
 {"id": "parser and attribute fixes", "src": "<p><svg><section>x</section></svg>y</p>", "opts": {}, "min": "<p><svg><section>x</section></svg>y"}
 {"id": "parser and attribute fixes", "src": "<svg><desc><div>a</div> <span>b</span></desc></svg>", "opts": {}, "min": "<svg><desc><div>a</div><span>b</span></desc></svg>"}
 {"id": "parser and attribute fixes", "src": "<ul><li>a</li><!--c--></ul>", "opts": {"keep_comments": true}, "min": "<ul><li>a</li><!--c--></ul>"}
@@ -148,9 +148,9 @@
 {"id": "edge: entity_attr", "src": "<a href='?a=1&amp;b=2&copy=3'>x</a>", "opts": {}, "min": "<a href=\"?a=1&b=2&copy=3\">x</a>"}
 {"id": "edge: entity_attr", "src": "<a href='?a=1&amp;b=2&copy=3'>x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=\"?a=1&b=2&copy=3\">x</a>"}
 {"id": "edge: entity_attr", "src": "<a href='?a=1&amp;b=2&copy=3'>x</a>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<a href=\"?a=1&b=2&copy=3\">x</a>"}
-{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {}, "min": "<p> a <p>"}
-{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p> a <p>"}
-{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p> a <p>"}
+{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {}, "min": "<p> a <p> "}
+{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p> a <p> "}
+{"id": "edge: nbsp", "src": "<p>&nbsp;a&nbsp;</p><p> &#32; </p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p> a <p> "}
 {"id": "edge: comment_in_text", "src": "<p>a<!-- c -->b</p>", "opts": {}, "min": "<p>ab"}
 {"id": "edge: comment_in_text", "src": "<p>a<!-- c -->b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab"}
 {"id": "edge: comment_in_text", "src": "<p>a<!-- c -->b</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p>a<!-- c -->b"}
@@ -196,15 +196,15 @@
 {"id": "edge: void_closing", "src": "<br></br><p>x</p>", "opts": {}, "min": "<br><br><p>x"}
 {"id": "edge: void_closing", "src": "<br></br><p>x</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<br><br><p>x"}
 {"id": "edge: void_closing", "src": "<br></br><p>x</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<br><br><p>x"}
-{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {}, "min": "<title>x</title>text <meta charset=utf-8><body>b"}
-{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title>text <meta charset=utf-8><body>b"}
-{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<title>x</title>text <meta charset=utf-8><body>b"}
+{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {}, "min": "<title>x</title>text <meta charset=utf-8>b"}
+{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title>text <meta charset=utf-8>b"}
+{"id": "edge: head_text", "src": "<html><head><title>x</title> text <meta charset=utf-8></head><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<title>x</title>text <meta charset=utf-8>b"}
 {"id": "edge: body_attrs", "src": "<html lang=en><head></head><body class=x>b</body></html>", "opts": {}, "min": "<html lang=en><body class=x>b"}
 {"id": "edge: body_attrs", "src": "<html lang=en><head></head><body class=x>b</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<html lang=en><body class=x>b"}
 {"id": "edge: body_attrs", "src": "<html lang=en><head></head><body class=x>b</body></html>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<html lang=en><body class=x>b"}
-{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {}, "min": "<span></span><p><div></div>"}
-{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span></span><p><div></div>"}
-{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<span></span><p><div></div>"}
+{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {}, "min": "<span></span><p><div> </div>"}
+{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span></span><p><div> </div>"}
+{"id": "edge: empty_tags", "src": "<span></span><p></p><div> </div>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<span></span><p><div> </div>"}
 {"id": "edge: doctype_quirks", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x", "opts": {}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x"}
 {"id": "edge: doctype_quirks", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x"}
 {"id": "edge: doctype_quirks", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>x"}
@@ -265,3 +265,792 @@
 {"id": "edge: label_nl", "src": "<p>\n  <a href=x>one</a>\n  <a href=y>two</a>\n</p>", "opts": {}, "min": "<p><a href=x>one</a> <a href=y>two</a>"}
 {"id": "edge: label_nl", "src": "<p>\n  <a href=x>one</a>\n  <a href=y>two</a>\n</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><a href=x>one</a> <a href=y>two</a>"}
 {"id": "edge: label_nl", "src": "<p>\n  <a href=x>one</a>\n  <a href=y>two</a>\n</p>", "opts": {"minify_css": true, "minify_js": true, "keep_comments": true, "allow_optimal_entities": true, "allow_removing_spaces_between_attributes": true}, "min": "<p><a href=x>one</a> <a href=y>two</a>"}
+{"id": "review c1:0", "src": "<a href=1>x<a href=2>y</a>z</a>", "opts": {}, "min": "<a href=1>x<a href=2>y</a>z</a>"}
+{"id": "review c1:0", "src": "<a href=1>x<a href=2>y</a>z</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=1>x<a href=2>y</a>z</a>"}
+{"id": "review c1:1", "src": "<button>a<button>b</button>c</button>", "opts": {}, "min": "<button>a<button>b</button>c</button>"}
+{"id": "review c1:1", "src": "<button>a<button>b</button>c</button>", "opts": {"minify_css": true, "minify_js": true}, "min": "<button>a<button>b</button>c</button>"}
+{"id": "review c1:2", "src": "<form><div><form><input></form></div>x</form>", "opts": {}, "min": "<form><div><form><input></form></div>x</form>"}
+{"id": "review c1:2", "src": "<form><div><form><input></form></div>x</form>", "opts": {"minify_css": true, "minify_js": true}, "min": "<form><div><form><input></form></div>x</form>"}
+{"id": "review c1:3", "src": "<nobr>a<nobr>b</nobr>c</nobr>", "opts": {}, "min": "<nobr>a<nobr>b</nobr>c</nobr>"}
+{"id": "review c1:3", "src": "<nobr>a<nobr>b</nobr>c</nobr>", "opts": {"minify_css": true, "minify_js": true}, "min": "<nobr>a<nobr>b</nobr>c</nobr>"}
+{"id": "review c1:4", "src": "<table>text<tr><td>x</td></tr></table>", "opts": {}, "min": "<table>text<tr><td>x</table>"}
+{"id": "review c1:4", "src": "<table>text<tr><td>x</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table>text<tr><td>x</table>"}
+{"id": "review c1:5", "src": "<table><div>x</div><tr><td>y</td></tr></table>", "opts": {}, "min": "<table><div>x</div><tr><td>y</table>"}
+{"id": "review c1:5", "src": "<table><div>x</div><tr><td>y</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><div>x</div><tr><td>y</table>"}
+{"id": "review c1:6", "src": "<table> <tr> <td> a </td> <td> b </td> </tr> </table>", "opts": {}, "min": "<table><tr><td>a<td>b</table>"}
+{"id": "review c1:6", "src": "<table> <tr> <td> a </td> <td> b </td> </tr> </table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><tr><td>a<td>b</table>"}
+{"id": "review c1:7", "src": "<select><div>x</div><option>a</option></select>", "opts": {}, "min": "<select><div>x</div><option>a</select>"}
+{"id": "review c1:7", "src": "<select><div>x</div><option>a</option></select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<select><div>x</div><option>a</select>"}
+{"id": "review c1:8", "src": "<select><option>a<select><option>b</select>", "opts": {}, "min": "<select><option>a<select><option>b</select>"}
+{"id": "review c1:8", "src": "<select><option>a<select><option>b</select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<select><option>a<select><option>b</select>"}
+{"id": "review c1:9", "src": "<select><option>a</option><input>b</select>c", "opts": {}, "min": "<select><option>a</option><input>b</select>c"}
+{"id": "review c1:9", "src": "<select><option>a</option><input>b</select>c", "opts": {"minify_css": true, "minify_js": true}, "min": "<select><option>a</option><input>b</select>c"}
+{"id": "review c1:10", "src": "<h1>a<h2>b</h2>c</h1>d", "opts": {}, "min": "<h1>a<h2>b</h2>c</h1>d"}
+{"id": "review c1:10", "src": "<h1>a<h2>b</h2>c</h1>d", "opts": {"minify_css": true, "minify_js": true}, "min": "<h1>a<h2>b</h2>c</h1>d"}
+{"id": "review c1:11", "src": "<h1>a<h1>b</h1>c</h1>", "opts": {}, "min": "<h1>a<h1>b</h1>c</h1>"}
+{"id": "review c1:11", "src": "<h1>a<h1>b</h1>c</h1>", "opts": {"minify_css": true, "minify_js": true}, "min": "<h1>a<h1>b</h1>c</h1>"}
+{"id": "review c1:12", "src": "<option>a<option>b</option>c</option>", "opts": {}, "min": "<option>a<option>b</option>c"}
+{"id": "review c1:12", "src": "<option>a<option>b</option>c</option>", "opts": {"minify_css": true, "minify_js": true}, "min": "<option>a<option>b</option>c"}
+{"id": "review c1:13", "src": "<head></head><meta charset=utf-8><body>x", "opts": {}, "min": "</head><meta charset=utf-8><body>x"}
+{"id": "review c1:13", "src": "<head></head><meta charset=utf-8><body>x", "opts": {"minify_css": true, "minify_js": true}, "min": "</head><meta charset=utf-8><body>x"}
+{"id": "review c1:14", "src": "<head><title>x</title></head><body><script>1</script>x</body>", "opts": {}, "min": "<title>x</title><body><script>1</script>x"}
+{"id": "review c1:14", "src": "<head><title>x</title></head><body><script>1</script>x</body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title><body><script>1</script>x"}
+{"id": "review c1:15", "src": "<head><title>x</title></head><body><meta name=a content=b>x</body>", "opts": {}, "min": "<title>x</title><body><meta content=b name=a>x"}
+{"id": "review c1:15", "src": "<head><title>x</title></head><body><meta name=a content=b>x</body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title><body><meta content=b name=a>x"}
+{"id": "review c1:16", "src": "<head><title>x</title></head><body><style>a{}</style><link rel=x><template>t</template>x</body>", "opts": {}, "min": "<title>x</title><body><style>a{}</style><link rel=x><template>t</template>x"}
+{"id": "review c1:16", "src": "<head><title>x</title></head><body><style>a{}</style><link rel=x><template>t</template>x</body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title><body><style>a{}</style><link rel=x><template>t</template>x"}
+{"id": "review c1:17", "src": "<head><title>x</title></head><body> <noscript>n</noscript>x</body>", "opts": {}, "min": "<title>x</title><body><noscript>n</noscript>x"}
+{"id": "review c1:17", "src": "<head><title>x</title></head><body> <noscript>n</noscript>x</body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title><body><noscript>n</noscript>x"}
+{"id": "review c1:18", "src": "<html><head><title>x</title></head> <body> <!-- c --><p>t</p></body></html>", "opts": {}, "min": "<title>x</title><body><p>t"}
+{"id": "review c1:18", "src": "<html><head><title>x</title></head> <body> <!-- c --><p>t</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title><body><p>t"}
+{"id": "review c1:19", "src": "<html><!-- a --><head><!-- b --><title>x</title><!-- c --></head><!-- d --><body><!-- e --><p>t</p><!-- f --></body><!-- g --></html><!-- h -->", "opts": {}, "min": "<title>x</title><body><p>t"}
+{"id": "review c1:19", "src": "<html><!-- a --><head><!-- b --><title>x</title><!-- c --></head><!-- d --><body><!-- e --><p>t</p><!-- f --></body><!-- g --></html><!-- h -->", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>x</title><body><p>t"}
+{"id": "review c1:20", "src": "<a><p>x</p></a><p>a</p>text", "opts": {}, "min": "<a><p>x</p></a><p>a</p>text"}
+{"id": "review c1:20", "src": "<a><p>x</p></a><p>a</p>text", "opts": {"minify_css": true, "minify_js": true}, "min": "<a><p>x</p></a><p>a</p>text"}
+{"id": "review c1:21", "src": "<ul><li>a</li> <li>b</li></ul><dl><dt>a</dt><dd>b</dd></dl>", "opts": {}, "min": "<ul><li>a<li>b</ul><dl><dt>a<dd>b</dl>"}
+{"id": "review c1:21", "src": "<ul><li>a</li> <li>b</li></ul><dl><dt>a</dt><dd>b</dd></dl>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ul><li>a<li>b</ul><dl><dt>a<dd>b</dl>"}
+{"id": "review c1:22", "src": "<pre>&#10;foo</pre>", "opts": {}, "min": "<pre>\nfoo</pre>"}
+{"id": "review c1:22", "src": "<pre>&#10;foo</pre>", "opts": {"minify_css": true, "minify_js": true}, "min": "<pre>\nfoo</pre>"}
+{"id": "review c1:23", "src": "<pre>", "opts": {}, "min": "<pre>"}
+{"id": "review c1:23", "src": "<pre>", "opts": {"minify_css": true, "minify_js": true}, "min": "<pre>"}
+{"id": "review c1:24", "src": "foo</pre>", "opts": {}, "min": "foo"}
+{"id": "review c1:24", "src": "foo</pre>", "opts": {"minify_css": true, "minify_js": true}, "min": "foo"}
+{"id": "review c1:25", "src": "<textarea>&#10;x</textarea><textarea>", "opts": {}, "min": "<textarea>\nx</textarea><textarea>"}
+{"id": "review c1:25", "src": "<textarea>&#10;x</textarea><textarea>", "opts": {"minify_css": true, "minify_js": true}, "min": "<textarea>\nx</textarea><textarea>"}
+{"id": "review c1:26", "src": "y</textarea>", "opts": {}, "min": "y"}
+{"id": "review c1:26", "src": "y</textarea>", "opts": {"minify_css": true, "minify_js": true}, "min": "y"}
+{"id": "review c1:27", "src": "<listing>&#10;x</listing>", "opts": {}, "min": "<listing>\nx</listing>"}
+{"id": "review c1:27", "src": "<listing>&#10;x</listing>", "opts": {"minify_css": true, "minify_js": true}, "min": "<listing>\nx</listing>"}
+{"id": "review c1:28", "src": "<p>&amp;lt; &amp;#x26; &amp;amp; &ampamp; &amp;copy &amp;copy; &notit; &not; &copy</p>", "opts": {}, "min": "<p>&amp;lt; &amp;#x26; &amp;amp; &amp;amp; &amp;copy &amp;copy; ¬it; ¬ ©"}
+{"id": "review c1:28", "src": "<p>&amp;lt; &amp;#x26; &amp;amp; &ampamp; &amp;copy &amp;copy; &notit; &not; &copy</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>&amp;lt; &amp;#x26; &amp;amp; &amp;amp; &amp;copy &amp;copy; ¬it; ¬ ©"}
+{"id": "review c1:29", "src": "<a href=\"?a=1&not=2&amp;copy=3&copy=4&amp;lt;=5\">x</a>", "opts": {}, "min": "<a href=\"?a=1&not=2&copy=3&copy=4&amp;lt;=5\">x</a>"}
+{"id": "review c1:29", "src": "<a href=\"?a=1&not=2&amp;copy=3&copy=4&amp;lt;=5\">x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=\"?a=1&not=2&copy=3&copy=4&amp;lt;=5\">x</a>"}
+{"id": "review c1:30", "src": "<p>&#0; &#x80; &#xD800; &#x110000; &#13; &#x9f; &#1; &#xFFFE;</p>", "opts": {}, "min": "<p>� € � � Ÿ \u0001 ￾"}
+{"id": "review c1:30", "src": "<p>&#0; &#x80; &#xD800; &#x110000; &#13; &#x9f; &#1; &#xFFFE;</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>� € � � Ÿ \u0001 ￾"}
+{"id": "review c1:31", "src": "<svg><path d=a/></svg><svg><circle r=\"5\"/><circle r=\"5\" /></svg>", "opts": {}, "min": "<svg><path d=a/></svg><svg><circle r=5 /><circle r=5 /></svg>"}
+{"id": "review c1:31", "src": "<svg><path d=a/></svg><svg><circle r=\"5\"/><circle r=\"5\" /></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><path d=a/></svg><svg><circle r=5 /><circle r=5 /></svg>"}
+{"id": "review c1:32", "src": "<a href=x/>y</a><a href=\"x/\">z</a>", "opts": {}, "min": "<a href=x/>y</a><a href=x/>z</a>"}
+{"id": "review c1:32", "src": "<a href=x/>y</a><a href=\"x/\">z</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=x/>y</a><a href=x/>z</a>"}
+{"id": "review c1:33", "src": "<span>a </span><span> b</span> a <b> b </b> c", "opts": {}, "min": "<span>a </span><span> b</span> a <b> b </b> c"}
+{"id": "review c1:33", "src": "<span>a </span><span> b</span> a <b> b </b> c", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a </span><span> b</span> a <b> b </b> c"}
+{"id": "review c1:34", "src": "<p>a <br> b</p><div> a <span> b </span> </div>", "opts": {}, "min": "<p>a <br> b<div>a <span> b </span></div>"}
+{"id": "review c1:34", "src": "<p>a <br> b</p><div> a <span> b </span> </div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <br> b<div>a <span> b </span></div>"}
+{"id": "review c1:35", "src": "<img src=a> <img src=b><input> <input><select></select> <select></select>", "opts": {}, "min": "<img src=a> <img src=b><input> <input><select></select> <select></select>"}
+{"id": "review c1:35", "src": "<img src=a> <img src=b><input> <input><select></select> <select></select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<img src=a> <img src=b><input> <input><select></select> <select></select>"}
+{"id": "review c1:36", "src": "<a>x</a> <img src=a><button> x </button> <button> y </button>", "opts": {}, "min": "<a>x</a> <img src=a><button>x</button> <button>y</button>"}
+{"id": "review c1:36", "src": "<a>x</a> <img src=a><button> x </button> <button> y </button>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a>x</a> <img src=a><button>x</button> <button>y</button>"}
+{"id": "review c1:37", "src": "<span>a</span> <div hidden>x</div> <span>b</span>", "opts": {}, "min": "<span>a</span> <div hidden>x</div><span>b</span>"}
+{"id": "review c1:37", "src": "<span>a</span> <div hidden>x</div> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <div hidden>x</div><span>b</span>"}
+{"id": "review c1:38", "src": "<span>a</span> <dialog>x</dialog> <span>b</span>", "opts": {}, "min": "<span>a</span> <dialog>x</dialog><span>b</span>"}
+{"id": "review c1:38", "src": "<span>a</span> <dialog>x</dialog> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <dialog>x</dialog><span>b</span>"}
+{"id": "review c1:39", "src": "<span>a</span> <datalist></datalist> <span>b</span>", "opts": {}, "min": "<span>a</span> <datalist></datalist> <span>b</span>"}
+{"id": "review c1:39", "src": "<span>a</span> <datalist></datalist> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <datalist></datalist> <span>b</span>"}
+{"id": "review c1:40", "src": "<span>a</span> <template>x</template> <span>b</span>", "opts": {}, "min": "<span>a</span> <template>x</template><span>b</span>"}
+{"id": "review c1:40", "src": "<span>a</span> <template>x</template> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <template>x</template><span>b</span>"}
+{"id": "review c1:41", "src": "<span>a</span> <script>1</script> <span>b</span>", "opts": {}, "min": "<span>a</span> <script>1</script><span>b</span>"}
+{"id": "review c1:41", "src": "<span>a</span> <script>1</script> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <script>1</script><span>b</span>"}
+{"id": "review c1:42", "src": "a <script>1</script> b", "opts": {}, "min": "a <script>1</script> b"}
+{"id": "review c1:42", "src": "a <script>1</script> b", "opts": {"minify_css": true, "minify_js": true}, "min": "a <script>1</script> b"}
+{"id": "review c1:43", "src": "a<script>1</script> <span>b</span>", "opts": {}, "min": "a<script>1</script> <span>b</span>"}
+{"id": "review c1:43", "src": "a<script>1</script> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "a<script>1</script> <span>b</span>"}
+{"id": "review c1:44", "src": "<x-a>a</x-a> <x-b>b</x-b>", "opts": {}, "min": "<x-a>a</x-a> <x-b>b</x-b>"}
+{"id": "review c1:44", "src": "<x-a>a</x-a> <x-b>b</x-b>", "opts": {"minify_css": true, "minify_js": true}, "min": "<x-a>a</x-a> <x-b>b</x-b>"}
+{"id": "review c1:45", "src": "<svg><text>a <tspan>b</tspan> <tspan>c</tspan></text></svg>", "opts": {}, "min": "<svg><text>a <tspan>b</tspan> <tspan>c</tspan></text></svg>"}
+{"id": "review c1:45", "src": "<svg><text>a <tspan>b</tspan> <tspan>c</tspan></text></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><text>a <tspan>b</tspan> <tspan>c</tspan></text></svg>"}
+{"id": "review c1:46", "src": "<svg><title>a <b>b</b></title></svg>", "opts": {}, "min": "<svg><title>a <b>b</b></title></svg>"}
+{"id": "review c1:46", "src": "<svg><title>a <b>b</b></title></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><title>a <b>b</b></title></svg>"}
+{"id": "review c1:47", "src": "<svg><p>x</p><rect/></svg>", "opts": {}, "min": "<svg><p>x</p><rect>"}
+{"id": "review c1:47", "src": "<svg><p>x</p><rect/></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><p>x</p><rect>"}
+{"id": "review c1:48", "src": "<math><annotation-xml encoding=\"text/html\"><div>x</div></annotation-xml></math>", "opts": {}, "min": "<math><annotation-xml encoding=text/html><div>x</div>"}
+{"id": "review c1:48", "src": "<math><annotation-xml encoding=\"text/html\"><div>x</div></annotation-xml></math>", "opts": {"minify_css": true, "minify_js": true}, "min": "<math><annotation-xml encoding=text/html><div>x</div>"}
+{"id": "review c1:49", "src": "<math><annotation-xml><div>x</div></annotation-xml></math>", "opts": {}, "min": "<math><annotation-xml><div>x</div>"}
+{"id": "review c1:49", "src": "<math><annotation-xml><div>x</div></annotation-xml></math>", "opts": {"minify_css": true, "minify_js": true}, "min": "<math><annotation-xml><div>x</div>"}
+{"id": "review c1:50", "src": "<svg><desc><div/>x</desc></svg>", "opts": {}, "min": "<svg><desc><div>x"}
+{"id": "review c1:50", "src": "<svg><desc><div/>x</desc></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><desc><div>x"}
+{"id": "review c1:51", "src": "<svg><![CDATA[ <b> ]]></svg>", "opts": {}, "min": "<svg><![CDATA[ <b> ]]></svg>"}
+{"id": "review c1:51", "src": "<svg><![CDATA[ <b> ]]></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><![CDATA[ <b> ]]></svg>"}
+{"id": "review c1:52", "src": "<svg viewBox=\"0 0 1 1\"><linearGradient gradientUnits=\"x\"/><foreignObject><p>a</p> <p>b</p></foreignObject></svg>", "opts": {}, "min": "<svg viewbox=\"0 0 1 1\"><lineargradient gradientunits=x /><foreignobject><p>a<p>b</p></foreignobject></svg>"}
+{"id": "review c1:52", "src": "<svg viewBox=\"0 0 1 1\"><linearGradient gradientUnits=\"x\"/><foreignObject><p>a</p> <p>b</p></foreignObject></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg viewbox=\"0 0 1 1\"><lineargradient gradientunits=x /><foreignobject><p>a<p>b</p></foreignobject></svg>"}
+{"id": "review c1:53", "src": "<svg><style>a { color : red }</style><script> a  +  b </script></svg>", "opts": {}, "min": "<svg><style>a { color : red }</style><script> a  +  b </script></svg>"}
+{"id": "review c1:53", "src": "<svg><style>a { color : red }</style><script> a  +  b </script></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><style>a { color : red }</style><script> a  +  b </script></svg>"}
+{"id": "review c1:54", "src": "<p>a</p><table><tr><td>x</td></tr></table>", "opts": {}, "min": "<p>a</p><table><tr><td>x</table>"}
+{"id": "review c1:54", "src": "<p>a</p><table><tr><td>x</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a</p><table><tr><td>x</table>"}
+{"id": "review c1:55", "src": "<details><summary> s </summary> <span>a</span> </details>", "opts": {}, "min": "<details><summary>s</summary><span>a</span></details>"}
+{"id": "review c1:55", "src": "<details><summary> s </summary> <span>a</span> </details>", "opts": {"minify_css": true, "minify_js": true}, "min": "<details><summary>s</summary><span>a</span></details>"}
+{"id": "review c1:56", "src": "<ruby>a<rt>b</rt><rp>(</rp></ruby>", "opts": {}, "min": "<ruby>a<rt>b<rp>(</ruby>"}
+{"id": "review c1:56", "src": "<ruby>a<rt>b</rt><rp>(</rp></ruby>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ruby>a<rt>b<rp>(</ruby>"}
+{"id": "review c1:57", "src": "<table><caption>c</caption><colgroup><col></colgroup> <thead><tr><th>h</th></tr></thead><tbody><tr><td>x</td></tr></tbody><tfoot><tr><td>f</td></tr></tfoot></table>", "opts": {}, "min": "<table><caption>c</caption><colgroup><col></colgroup><thead><tr><th>h<tbody><tr><td>x<tfoot><tr><td>f</table>"}
+{"id": "review c1:57", "src": "<table><caption>c</caption><colgroup><col></colgroup> <thead><tr><th>h</th></tr></thead><tbody><tr><td>x</td></tr></tbody><tfoot><tr><td>f</td></tr></tfoot></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><caption>c</caption><colgroup><col></colgroup><thead><tr><th>h<tbody><tr><td>x<tfoot><tr><td>f</table>"}
+{"id": "review c1:58", "src": "<table><colgroup></colgroup><!-- x --><tr><td>x</td></tr></table>", "opts": {}, "min": "<table><colgroup></colgroup><tr><td>x</table>"}
+{"id": "review c1:58", "src": "<table><colgroup></colgroup><!-- x --><tr><td>x</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><colgroup></colgroup><tr><td>x</table>"}
+{"id": "review c1:59", "src": "<div> <span>a</span> </div> <div>b</div>", "opts": {}, "min": "<div><span>a</span></div><div>b</div>"}
+{"id": "review c1:59", "src": "<div> <span>a</span> </div> <div>b</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><span>a</span></div><div>b</div>"}
+{"id": "review c1:60", "src": "<label> a </label> <label> b </label>", "opts": {}, "min": "<label> a </label> <label> b </label>"}
+{"id": "review c1:60", "src": "<label> a </label> <label> b </label>", "opts": {"minify_css": true, "minify_js": true}, "min": "<label> a </label> <label> b </label>"}
+{"id": "review c1:61", "src": "<p> a </p> b <p> c </p>", "opts": {}, "min": "<p>a</p> b <p>c"}
+{"id": "review c1:61", "src": "<p> a </p> b <p> c </p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a</p> b <p>c"}
+{"id": "review c1:62", "src": "<span>a</span>&#32;<span>b</span>", "opts": {}, "min": "<span>a</span> <span>b</span>"}
+{"id": "review c1:62", "src": "<span>a</span>&#32;<span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <span>b</span>"}
+{"id": "review c1:63", "src": "<span>a</span>&nbsp; &nbsp;<span>b</span>", "opts": {}, "min": "<span>a</span>   <span>b</span>"}
+{"id": "review c1:63", "src": "<span>a</span>&nbsp; &nbsp;<span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span>   <span>b</span>"}
+{"id": "review c1:64", "src": "<i>a</i> <!-- c --> <i>b</i>", "opts": {}, "min": "<i>a</i> <i>b</i>"}
+{"id": "review c1:64", "src": "<i>a</i> <!-- c --> <i>b</i>", "opts": {"minify_css": true, "minify_js": true}, "min": "<i>a</i> <i>b</i>"}
+{"id": "review c1:65", "src": "<div title=\"a&quot;b'c\" data-x='a\"b' data-y=\"a'b\" data-z=\"a b\" class=\" a   b \" id=\" x \"></div>", "opts": {}, "min": "<div class=\" a   b \" data-x='a\"b' data-y=\"a'b\" data-z=\"a b\" id=\" x \" title=\"a&#34;b'c\"></div>"}
+{"id": "review c1:65", "src": "<div title=\"a&quot;b'c\" data-x='a\"b' data-y=\"a'b\" data-z=\"a b\" class=\" a   b \" id=\" x \"></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div class=\" a   b \" data-x='a\"b' data-y=\"a'b\" data-z=\"a b\" id=\" x \" title=\"a&#34;b'c\"></div>"}
+{"id": "review c1:66", "src": "<input type=text value=\"\" disabled=\"disabled\" checked=checked readonly=\"\">", "opts": {}, "min": "<input checked disabled readonly type=text value>"}
+{"id": "review c1:66", "src": "<input type=text value=\"\" disabled=\"disabled\" checked=checked readonly=\"\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<input checked disabled readonly type=text value>"}
+{"id": "review c1:67", "src": "<a href=\" x.html \" target=\"_blank\" rel=\" noopener \">x</a>", "opts": {}, "min": "<a href=\" x.html \" rel=\" noopener \" target=_blank>x</a>"}
+{"id": "review c1:67", "src": "<a href=\" x.html \" target=\"_blank\" rel=\" noopener \">x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=\" x.html \" rel=\" noopener \" target=_blank>x</a>"}
+{"id": "review c1:68", "src": "<div style=\" color : red ; \"></div><div style=\"\"></div>", "opts": {}, "min": "<div style=\"color : red ;\"></div><div style></div>"}
+{"id": "review c1:68", "src": "<div style=\" color : red ; \"></div><div style=\"\"></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div style=color:red></div><div style></div>"}
+{"id": "review c1:69", "src": "<script type=\"text/javascript\"> var a = 1 ; </script><script type=\"application/ld+json\"> { \"a\" : 1 } </script>", "opts": {}, "min": "<script>var a = 1 ;</script><script type=application/ld+json> { \"a\" : 1 } </script>"}
+{"id": "review c1:69", "src": "<script type=\"text/javascript\"> var a = 1 ; </script><script type=\"application/ld+json\"> { \"a\" : 1 } </script>", "opts": {"minify_css": true, "minify_js": true}, "min": "<script>var a=1;</script><script type=application/ld+json> { \"a\" : 1 } </script>"}
+{"id": "review c1:70", "src": "<script>var s = \"</scr\" + \"ipt>\"; if (a < b && c > d) x = a <!-- y", "opts": {}, "min": "<script>var s = \"</scr\" + \"ipt>\"; if (a < b && c > d) x = a <!-- y"}
+{"id": "review c1:70", "src": "<script>var s = \"</scr\" + \"ipt>\"; if (a < b && c > d) x = a <!-- y", "opts": {"minify_css": true, "minify_js": true}, "min": "<script>var s = \"</scr\" + \"ipt>\"; if (a < b && c > d) x = a <!-- y"}
+{"id": "review c1:71", "src": "</script>", "opts": {}, "min": ""}
+{"id": "review c1:71", "src": "</script>", "opts": {"minify_css": true, "minify_js": true}, "min": ""}
+{"id": "review c1:72", "src": "<style> a > b { color : red } </style><style media=\"all\" type=\"text/css\">a{}</style>", "opts": {}, "min": "<style>a > b { color : red }</style><style>a{}</style>"}
+{"id": "review c1:72", "src": "<style> a > b { color : red } </style><style media=\"all\" type=\"text/css\">a{}</style>", "opts": {"minify_css": true, "minify_js": true}, "min": "<style>a>b{color:red}</style><style>a{}</style>"}
+{"id": "review c1:73", "src": "<!doctype html><html lang=en><head><meta charset=utf-8><title> a  b </title></head><body class=x><p>hi</p></body></html>", "opts": {}, "min": "<!doctype html><html lang=en><meta charset=utf-8><title> a  b </title><body class=x><p>hi"}
+{"id": "review c1:73", "src": "<!doctype html><html lang=en><head><meta charset=utf-8><title> a  b </title></head><body class=x><p>hi</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><html lang=en><meta charset=utf-8><title> a  b </title><body class=x><p>hi"}
+{"id": "review c1:74", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\"><p>x</p>", "opts": {}, "min": "<!doctype html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\"><p>x"}
+{"id": "review c1:74", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\"><p>x</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\"><p>x"}
+{"id": "review c1:75", "src": "<!DOCTYPE html SYSTEM \"about:legacy-compat\"><p>x", "opts": {}, "min": "<!doctype html SYSTEM \"about:legacy-compat\"><p>x"}
+{"id": "review c1:75", "src": "<!DOCTYPE html SYSTEM \"about:legacy-compat\"><p>x", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html SYSTEM \"about:legacy-compat\"><p>x"}
+{"id": "review c1:76", "src": "<!doctype html5><p>x", "opts": {}, "min": "<!doctype html5><p>x"}
+{"id": "review c1:76", "src": "<!doctype html5><p>x", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html5><p>x"}
+{"id": "review c1:77", "src": "<p>a</p></body></html>", "opts": {}, "min": "<p>a"}
+{"id": "review c1:77", "src": "<p>a</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a"}
+{"id": "review c1:78", "src": "<p>a</p></body> <!-- c --> </html>", "opts": {}, "min": "<p>a"}
+{"id": "review c1:78", "src": "<p>a</p></body> <!-- c --> </html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a"}
+{"id": "review c1:79", "src": "<body><p>a</body><p>b", "opts": {}, "min": "<body><p>a<p>b"}
+{"id": "review c1:79", "src": "<body><p>a</body><p>b", "opts": {"minify_css": true, "minify_js": true}, "min": "<body><p>a<p>b"}
+{"id": "review c1:80", "src": "<div><p>a</div></p>b", "opts": {}, "min": "<div><p>a</div><p></p>b"}
+{"id": "review c1:80", "src": "<div><p>a</div></p>b", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><p>a</div><p></p>b"}
+{"id": "review c1:81", "src": "<p><b>a<div>b</div>c", "opts": {}, "min": "<p><b>a<div>b</div>c"}
+{"id": "review c1:81", "src": "<p><b>a<div>b</div>c", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><b>a<div>b</div>c"}
+{"id": "review c1:82", "src": "<p>1<a>2<p>3</a>4", "opts": {}, "min": "<p>1<a>2<p>3</a>4"}
+{"id": "review c1:82", "src": "<p>1<a>2<p>3</a>4", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>1<a>2<p>3</a>4"}
+{"id": "review c1:83", "src": "<ul><li>a<ul><li>b</ul>c</li>d</ul>", "opts": {}, "min": "<ul><li>a<ul><li>b</ul>c</li>d</ul>"}
+{"id": "review c1:83", "src": "<ul><li>a<ul><li>b</ul>c</li>d</ul>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ul><li>a<ul><li>b</ul>c</li>d</ul>"}
+{"id": "review c1:84", "src": "<dl><dt>a<dd>b<div><dt>c</div></dl>", "opts": {}, "min": "<dl><dt>a<dd>b<div><dt>c</dl>"}
+{"id": "review c1:84", "src": "<dl><dt>a<dd>b<div><dt>c</div></dl>", "opts": {"minify_css": true, "minify_js": true}, "min": "<dl><dt>a<dd>b<div><dt>c</dl>"}
+{"id": "review c1:85", "src": "<p>a<ul><li>b</ul>c</p>d", "opts": {}, "min": "<p>a<ul><li>b</ul>c<p></p>d"}
+{"id": "review c1:85", "src": "<p>a<ul><li>b</ul>c</p>d", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<ul><li>b</ul>c<p></p>d"}
+{"id": "review c1:86", "src": "<p>a<span>b<p>c</span>d", "opts": {}, "min": "<p>a<span>b<p>cd"}
+{"id": "review c1:86", "src": "<p>a<span>b<p>c</span>d", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<span>b<p>cd"}
+{"id": "review c1:87", "src": "<button><p>a</button>b", "opts": {}, "min": "<button><p>a</button>b"}
+{"id": "review c1:87", "src": "<button><p>a</button>b", "opts": {"minify_css": true, "minify_js": true}, "min": "<button><p>a</button>b"}
+{"id": "review c1:88", "src": "<p>a<button>b</p>c</button>d", "opts": {}, "min": "<p>a<button>b<p></p>c</button>d"}
+{"id": "review c1:88", "src": "<p>a<button>b</p>c</button>d", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<button>b<p></p>c</button>d"}
+{"id": "review c1:89", "src": "<address>a<p>b</address>c", "opts": {}, "min": "<address>a<p>b</address>c"}
+{"id": "review c1:89", "src": "<address>a<p>b</address>c", "opts": {"minify_css": true, "minify_js": true}, "min": "<address>a<p>b</address>c"}
+{"id": "review c1:90", "src": "<menu><li>a</menu><dir><li>b</dir><center>x<p>y</center>", "opts": {}, "min": "<menu><li>a</menu><dir><li>b</dir><center>x<p>y</center>"}
+{"id": "review c1:90", "src": "<menu><li>a</menu><dir><li>b</dir><center>x<p>y</center>", "opts": {"minify_css": true, "minify_js": true}, "min": "<menu><li>a</menu><dir><li>b</dir><center>x<p>y</center>"}
+{"id": "review c1:91", "src": "<plaintext>a <b> c", "opts": {}, "min": "<plaintext>a <b> c"}
+{"id": "review c1:91", "src": "<plaintext>a <b> c", "opts": {"minify_css": true, "minify_js": true}, "min": "<plaintext>a <b> c"}
+{"id": "review c1:92", "src": "<iframe> <b> x </b> </iframe><noembed> <i> </noembed><xmp> <a>  </xmp>", "opts": {}, "min": "<iframe> <b> x </b> </iframe><noembed> <i> </noembed><xmp> <a>  </xmp>"}
+{"id": "review c1:92", "src": "<iframe> <b> x </b> </iframe><noembed> <i> </noembed><xmp> <a>  </xmp>", "opts": {"minify_css": true, "minify_js": true}, "min": "<iframe> <b> x </b> </iframe><noembed> <i> </noembed><xmp> <a>  </xmp>"}
+{"id": "review c1:93", "src": "<noscript> <p> a </p> </noscript>", "opts": {}, "min": "<noscript><p>a</p></noscript>"}
+{"id": "review c1:93", "src": "<noscript> <p> a </p> </noscript>", "opts": {"minify_css": true, "minify_js": true}, "min": "<noscript><p>a</p></noscript>"}
+{"id": "review c1:94", "src": "<head><noscript><link rel=x></noscript><noscript><p>a</p></noscript></head>", "opts": {}, "min": "<noscript><link rel=x></noscript><noscript><p>a</p></noscript>"}
+{"id": "review c1:94", "src": "<head><noscript><link rel=x></noscript><noscript><p>a</p></noscript></head>", "opts": {"minify_css": true, "minify_js": true}, "min": "<noscript><link rel=x></noscript><noscript><p>a</p></noscript>"}
+{"id": "review c1:95", "src": "<frameset><frame src=a></frameset>", "opts": {}, "min": "<frameset><frame src=a>"}
+{"id": "review c1:95", "src": "<frameset><frame src=a></frameset>", "opts": {"minify_css": true, "minify_js": true}, "min": "<frameset><frame src=a>"}
+{"id": "review c1:96", "src": "<p>x</p><frameset><frame></frameset>", "opts": {}, "min": "<p>x</p><frameset><frame>"}
+{"id": "review c1:96", "src": "<p>x</p><frameset><frame></frameset>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>x</p><frameset><frame>"}
+{"id": "review c1:97", "src": "<template> <p> a </p> <td>x</td> </template>", "opts": {}, "min": "<template><p>a</p><td>x</template>"}
+{"id": "review c1:97", "src": "<template> <p> a </p> <td>x</td> </template>", "opts": {"minify_css": true, "minify_js": true}, "min": "<template><p>a</p><td>x</template>"}
+{"id": "review c1:98", "src": "<table><template><tr><td>a</td></tr></template></table>", "opts": {}, "min": "<table><template><tr><td>a</template></table>"}
+{"id": "review c1:98", "src": "<table><template><tr><td>a</td></tr></template></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><template><tr><td>a</template></table>"}
+{"id": "review c1:99", "src": "<p>a<hr>b<br/>c<wbr>d<img>e", "opts": {}, "min": "<p>a<hr>b<br>c<wbr>d<img>e"}
+{"id": "review c1:99", "src": "<p>a<hr>b<br/>c<wbr>d<img>e", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<hr>b<br>c<wbr>d<img>e"}
+{"id": "review c1:100", "src": "<br></br>a</p>b</br>", "opts": {}, "min": "<br><br>a<p></p>b<br>"}
+{"id": "review c1:100", "src": "<br></br>a</p>b</br>", "opts": {"minify_css": true, "minify_js": true}, "min": "<br><br>a<p></p>b<br>"}
+{"id": "review c1:101", "src": "<div a=1 a=2 A=3></div>", "opts": {}, "min": "<div a=1></div>"}
+{"id": "review c1:101", "src": "<div a=1 a=2 A=3></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div a=1></div>"}
+{"id": "review c1:102", "src": "<DIV CLASS=Foo><SPAN>a</SPAN></DIV>", "opts": {}, "min": "<div class=Foo><span>a</span></div>"}
+{"id": "review c1:102", "src": "<DIV CLASS=Foo><SPAN>a</SPAN></DIV>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div class=Foo><span>a</span></div>"}
+{"id": "review c1:103", "src": "1 <2 and 3> <my_tag>x</my_tag> < a> </ b> <a/b=c> <a / > <a/=\">\">", "opts": {}, "min": "1 <2 and 3> <my_tag>x</my_tag> < a> </ b> <a/b=c> <a / > <a/=\">\">"}
+{"id": "review c1:103", "src": "1 <2 and 3> <my_tag>x</my_tag> < a> </ b> <a/b=c> <a / > <a/=\">\">", "opts": {"minify_css": true, "minify_js": true}, "min": "1 <2 and 3> <my_tag>x</my_tag> < a> </ b> <a/b=c> <a / > <a/=\">\">"}
+{"id": "review c1:104", "src": "<p/>a<div/>b<br/>c<span />d", "opts": {}, "min": "<p>a<div>b<br>c<span>d"}
+{"id": "review c1:104", "src": "<p/>a<div/>b<br/>c<span />d", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<div>b<br>c<span>d"}
+{"id": "review c1:105", "src": "<!-- a --!> b <!--> c <!---> d <!-- e", "opts": {}, "min": "b  c  d"}
+{"id": "review c1:105", "src": "<!-- a --!> b <!--> c <!---> d <!-- e", "opts": {"minify_css": true, "minify_js": true}, "min": "b  c  d"}
+{"id": "review c1:106", "src": "<!a><?b?><?c><![CDATA[x]]>y", "opts": {}, "min": "<!a><?b?><?c><![CDATA[x]]>y"}
+{"id": "review c1:106", "src": "<!a><?b?><?c><![CDATA[x]]>y", "opts": {"minify_css": true, "minify_js": true}, "min": "<!a><?b?><?c><![CDATA[x]]>y"}
+{"id": "review c1:107", "src": "<p>a<!--x-->b <!--y--> c</p>", "opts": {}, "min": "<p>ab  c"}
+{"id": "review c1:107", "src": "<p>a<!--x-->b <!--y--> c</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab  c"}
+{"id": "review c1:108", "src": "<textarea> a  </textarea><textarea></textarea><title> </title>", "opts": {}, "min": "<textarea> a  </textarea><textarea></textarea><title> </title>"}
+{"id": "review c1:108", "src": "<textarea> a  </textarea><textarea></textarea><title> </title>", "opts": {"minify_css": true, "minify_js": true}, "min": "<textarea> a  </textarea><textarea></textarea><title> </title>"}
+{"id": "review c1:109", "src": "<body onload=\" a ( ) \"><a href=\"javascript: a ( ) \">x</a>", "opts": {}, "min": "<body onload=\" a ( ) \"><a href=\"javascript: a ( ) \">x</a>"}
+{"id": "review c1:109", "src": "<body onload=\" a ( ) \"><a href=\"javascript: a ( ) \">x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body onload=\" a ( ) \"><a href=\"javascript: a ( ) \">x</a>"}
+{"id": "review c1:110", "src": "<input value=\" a \"><input value=\"a&#10;b\"><input value=\"a", "opts": {}, "min": "<input value=\" a \"><input value=\"a\nb\">"}
+{"id": "review c1:110", "src": "<input value=\" a \"><input value=\"a&#10;b\"><input value=\"a", "opts": {"minify_css": true, "minify_js": true}, "min": "<input value=\" a \"><input value=\"a\nb\">"}
+{"id": "review c1:111", "src": "b\">", "opts": {}, "min": "b\">"}
+{"id": "review c1:111", "src": "b\">", "opts": {"minify_css": true, "minify_js": true}, "min": "b\">"}
+{"id": "review c1:112", "src": "<meta name=viewport content=\"width=device-width, initial-scale=1\"><meta http-equiv=refresh content=\"0; url=a b\">", "opts": {}, "min": "<meta content=\"width=device-width,initial-scale=1\" name=viewport><meta content=\"0; url=a b\" http-equiv=refresh>"}
+{"id": "review c1:112", "src": "<meta name=viewport content=\"width=device-width, initial-scale=1\"><meta http-equiv=refresh content=\"0; url=a b\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<meta content=\"width=device-width,initial-scale=1\" name=viewport><meta content=\"0; url=a b\" http-equiv=refresh>"}
+{"id": "review c1:113", "src": "<img srcset=\" a.png 1x , b.png 2x \" sizes=\" (min-width: 1px) 1px , 2px \" alt=\" a  b \">", "opts": {}, "min": "<img alt=\" a  b \" sizes=\" (min-width: 1px) 1px , 2px \" srcset=\" a.png 1x , b.png 2x \">"}
+{"id": "review c1:113", "src": "<img srcset=\" a.png 1x , b.png 2x \" sizes=\" (min-width: 1px) 1px , 2px \" alt=\" a  b \">", "opts": {"minify_css": true, "minify_js": true}, "min": "<img alt=\" a  b \" sizes=\" (min-width: 1px) 1px , 2px \" srcset=\" a.png 1x , b.png 2x \">"}
+{"id": "review c1:114", "src": "<a href=a>x</a><a name=\" x \">y</a><td colspan=\" 2 \">", "opts": {}, "min": "<a href=a>x</a><a name=\" x \">y</a>"}
+{"id": "review c1:114", "src": "<a href=a>x</a><a name=\" x \">y</a><td colspan=\" 2 \">", "opts": {"minify_css": true, "minify_js": true}, "min": "<a href=a>x</a><a name=\" x \">y</a>"}
+{"id": "review c1:115", "src": "<ol start=\" 1 \" type=1><li value=1>a</ol><td colspan=1 rowspan=1>", "opts": {}, "min": "<ol start=\" 1 \" type=1><li value=1>a</ol>"}
+{"id": "review c1:115", "src": "<ol start=\" 1 \" type=1><li value=1>a</ol><td colspan=1 rowspan=1>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ol start=\" 1 \" type=1><li value=1>a</ol>"}
+{"id": "review c1:116", "src": "<form method=get action=\"\" enctype=\"application/x-www-form-urlencoded\" autocomplete=on><input type=submit><button type=submit>x</button></form>", "opts": {}, "min": "<form action autocomplete=on enctype=application/x-www-form-urlencoded method=get><input type=submit><button type=submit>x</button></form>"}
+{"id": "review c1:116", "src": "<form method=get action=\"\" enctype=\"application/x-www-form-urlencoded\" autocomplete=on><input type=submit><button type=submit>x</button></form>", "opts": {"minify_css": true, "minify_js": true}, "min": "<form action autocomplete=on enctype=application/x-www-form-urlencoded method=get><input type=submit><button type=submit>x</button></form>"}
+{"id": "review c1:117", "src": "<a coords=\"\" shape=rect>x</a><area shape=rect><img decoding=auto loading=eager><link media=all><style media=all></style>", "opts": {}, "min": "<a coords shape=rect>x</a><area shape=rect><img decoding=auto loading=eager><link media=all><style></style>"}
+{"id": "review c1:117", "src": "<a coords=\"\" shape=rect>x</a><area shape=rect><img decoding=auto loading=eager><link media=all><style media=all></style>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a coords shape=rect>x</a><area shape=rect><img decoding=auto loading=eager><link media=all><style></style>"}
+{"id": "review c1:118", "src": "<script async=\"\" defer=defer nomodule=nomodule src=a></script><script type=module> import a from \"a\" ; </script>", "opts": {}, "min": "<script async defer nomodule src=a></script><script type=module>import a from \"a\" ;</script>"}
+{"id": "review c1:118", "src": "<script async=\"\" defer=defer nomodule=nomodule src=a></script><script type=module> import a from \"a\" ; </script>", "opts": {"minify_css": true, "minify_js": true}, "min": "<script async defer nomodule src=a></script><script type=module>import a from\"a\";</script>"}
+{"id": "review c1:119", "src": "<video controls=controls preload=auto loop autoplay muted playsinline></video><track kind=subtitles default>", "opts": {}, "min": "<video autoplay controls=controls loop muted playsinline preload=auto></video><track default kind=subtitles>"}
+{"id": "review c1:119", "src": "<video controls=controls preload=auto loop autoplay muted playsinline></video><track kind=subtitles default>", "opts": {"minify_css": true, "minify_js": true}, "min": "<video autoplay controls=controls loop muted playsinline preload=auto></video><track default kind=subtitles>"}
+{"id": "review c1:120", "src": "<div draggable=false contenteditable=\"\" spellcheck=\"\" translate=yes dir=ltr hidden=\"\" tabindex=0></div>", "opts": {}, "min": "<div contenteditable dir=ltr draggable=false hidden spellcheck tabindex=0 translate=yes></div>"}
+{"id": "review c1:120", "src": "<div draggable=false contenteditable=\"\" spellcheck=\"\" translate=yes dir=ltr hidden=\"\" tabindex=0></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div contenteditable dir=ltr draggable=false hidden spellcheck tabindex=0 translate=yes></div>"}
+{"id": "review c1:121", "src": "<div draggable=auto contenteditable=false spellcheck=true hidden=hidden inert=inert itemscope=itemscope></div>", "opts": {}, "min": "<div contenteditable=false draggable=auto hidden inert=inert itemscope spellcheck=true></div>"}
+{"id": "review c1:121", "src": "<div draggable=auto contenteditable=false spellcheck=true hidden=hidden inert=inert itemscope=itemscope></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div contenteditable=false draggable=auto hidden inert=inert itemscope spellcheck=true></div>"}
+{"id": "review c1:122", "src": "<textarea wrap=soft rows=2 cols=20></textarea><input size=20 maxlength=\"\" min=\"\" max=\"\" step=\"\" type=\"\">", "opts": {}, "min": "<textarea cols=20 rows=2 wrap=soft></textarea><input max maxlength min size=20 step type>"}
+{"id": "review c1:122", "src": "<textarea wrap=soft rows=2 cols=20></textarea><input size=20 maxlength=\"\" min=\"\" max=\"\" step=\"\" type=\"\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<textarea cols=20 rows=2 wrap=soft></textarea><input max maxlength min size=20 step type>"}
+{"id": "review c1:123", "src": "<table border=0 cellpadding=\"\" width=\"\"><td align=\"\" valign=\"\" scope=\"\">", "opts": {}, "min": "<table border=0 cellpadding width><td align scope valign>"}
+{"id": "review c1:123", "src": "<table border=0 cellpadding=\"\" width=\"\"><td align=\"\" valign=\"\" scope=\"\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<table border=0 cellpadding width><td align scope valign>"}
+{"id": "review c1:124", "src": "<th scope=\"\"><img usemap=\"\" ismap=\"\" alt=\"\" src=\"\" width=\"\" height=\"\"><object data=\"\" type=\"\"></object>", "opts": {}, "min": "<th scope=\"\"><img usemap=\"\" ismap=\"\" alt=\"\" src=\"\" width=\"\" height=\"\"><object data=\"\" type=\"\"></object>"}
+{"id": "review c1:124", "src": "<th scope=\"\"><img usemap=\"\" ismap=\"\" alt=\"\" src=\"\" width=\"\" height=\"\"><object data=\"\" type=\"\"></object>", "opts": {"minify_css": true, "minify_js": true}, "min": "<th scope=\"\"><img usemap=\"\" ismap=\"\" alt=\"\" src=\"\" width=\"\" height=\"\"><object data=\"\" type=\"\"></object>"}
+{"id": "review c1:125", "src": "<a href=\"\" download=\"\" ping=\"\" hreflang=\"\" type=\"\" rel=\"\">x</a><link rel=\"\" href=\"\" as=\"\" integrity=\"\" crossorigin=\"\">", "opts": {}, "min": "<a download href hreflang ping rel type>x</a><link as crossorigin href integrity rel>"}
+{"id": "review c1:125", "src": "<a href=\"\" download=\"\" ping=\"\" hreflang=\"\" type=\"\" rel=\"\">x</a><link rel=\"\" href=\"\" as=\"\" integrity=\"\" crossorigin=\"\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<a download href hreflang ping rel type>x</a><link as crossorigin href integrity rel>"}
+{"id": "review c1:126", "src": "<div class=\"\" id=\"\" style=\"\" title=\"\" lang=\"\" dir=\"\" accesskey=\"\" slot=\"\" is=\"\" part=\"\" role=\"\" aria-label=\"\" data-x=\"\" onclick=\"\"></div>", "opts": {}, "min": "<div accesskey aria-label class data-x dir id is lang onclick part role slot style title></div>"}
+{"id": "review c1:126", "src": "<div class=\"\" id=\"\" style=\"\" title=\"\" lang=\"\" dir=\"\" accesskey=\"\" slot=\"\" is=\"\" part=\"\" role=\"\" aria-label=\"\" data-x=\"\" onclick=\"\"></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div accesskey aria-label class data-x dir id is lang onclick part role slot style title></div>"}
+{"id": "review c1:127", "src": "<input name=\"\" placeholder=\"\" list=\"\" autocomplete=\"\" inputmode=\"\" enterkeyhint=\"\" accept=\"\" alt=\"\" dirname=\"\">", "opts": {}, "min": "<input accept alt autocomplete dirname enterkeyhint inputmode list name placeholder>"}
+{"id": "review c1:127", "src": "<input name=\"\" placeholder=\"\" list=\"\" autocomplete=\"\" inputmode=\"\" enterkeyhint=\"\" accept=\"\" alt=\"\" dirname=\"\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<input accept alt autocomplete dirname enterkeyhint inputmode list name placeholder>"}
+{"id": "review c1:128", "src": "<form action=\"\" method=\"\" name=\"\" target=\"\" accept-charset=\"\" novalidate=\"\"><select name=\"\" size=\"\" multiple=\"\"><option value=\"\" label=\"\" selected=\"\">x</select></form>", "opts": {}, "min": "<form accept-charset action method name novalidate target><select multiple name size><option label selected value>x</select></form>"}
+{"id": "review c1:128", "src": "<form action=\"\" method=\"\" name=\"\" target=\"\" accept-charset=\"\" novalidate=\"\"><select name=\"\" size=\"\" multiple=\"\"><option value=\"\" label=\"\" selected=\"\">x</select></form>", "opts": {"minify_css": true, "minify_js": true}, "min": "<form accept-charset action method name novalidate target><select multiple name size><option label selected value>x</select></form>"}
+{"id": "review c1:129", "src": "<meta charset=\"\" content=\"\" name=\"\" http-equiv=\"\"><base href=\"\"><body bgcolor=\"\" text=\"\" link=\"\">", "opts": {}, "min": "<meta charset content http-equiv name><base href><body bgcolor link text>"}
+{"id": "review c1:129", "src": "<meta charset=\"\" content=\"\" name=\"\" http-equiv=\"\"><base href=\"\"><body bgcolor=\"\" text=\"\" link=\"\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<meta charset content http-equiv name><base href><body bgcolor link text>"}
+{"id": "review c1:130", "src": "<svg width=\"\" height=\"\" class=\"\" fill=\"\" xmlns=\"http://www.w3.org/2000/svg\"><a href=\"\" xlink:href=\"\"><rect x=\"\" rx=\"\"/></a></svg>", "opts": {}, "min": "<svg class fill height width xmlns=http://www.w3.org/2000/svg><a href xlink:href><rect rx x /></a></svg>"}
+{"id": "review c1:130", "src": "<svg width=\"\" height=\"\" class=\"\" fill=\"\" xmlns=\"http://www.w3.org/2000/svg\"><a href=\"\" xlink:href=\"\"><rect x=\"\" rx=\"\"/></a></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg class fill height width xmlns=http://www.w3.org/2000/svg><a href xlink:href><rect rx x /></a></svg>"}
+{"id": "review c1:131", "src": "<pre>\n\nfoo</pre>", "opts": {}, "min": "<pre>\n\nfoo</pre>"}
+{"id": "review c1:131", "src": "<pre>\n\nfoo</pre>", "opts": {"minify_css": true, "minify_js": true}, "min": "<pre>\n\nfoo</pre>"}
+{"id": "review c1:132", "src": "<textarea>\n\ny</textarea>", "opts": {}, "min": "<textarea>\n\ny</textarea>"}
+{"id": "review c1:132", "src": "<textarea>\n\ny</textarea>", "opts": {"minify_css": true, "minify_js": true}, "min": "<textarea>\n\ny</textarea>"}
+{"id": "review c1:133", "src": "<pre>\nfoo</pre>", "opts": {}, "min": "<pre>\nfoo</pre>"}
+{"id": "review c1:133", "src": "<pre>\nfoo</pre>", "opts": {"minify_css": true, "minify_js": true}, "min": "<pre>\nfoo</pre>"}
+{"id": "review c1:134", "src": "<div>\r\na\rb&#13;c</div>", "opts": {}, "min": "<div>a b c</div>"}
+{"id": "review c1:134", "src": "<div>\r\na\rb&#13;c</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div>a b c</div>"}
+{"id": "review c1:135", "src": "<input value=\"a\nb\">", "opts": {}, "min": "<input value=\"a\nb\">"}
+{"id": "review c1:135", "src": "<input value=\"a\nb\">", "opts": {"minify_css": true, "minify_js": true}, "min": "<input value=\"a\nb\">"}
+{"id": "review c1:136", "src": "<p>a\fb \f c</p>", "opts": {}, "min": "<p>a\fb \f c"}
+{"id": "review c1:136", "src": "<p>a\fb \f c</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a\fb \f c"}
+{"id": "review c1:137", "src": "<p>a\u0000b</p>", "opts": {}, "min": "<p>a\u0000b"}
+{"id": "review c1:137", "src": "<p>a\u0000b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a\u0000b"}
+{"id": "review c1:138", "src": "<script>\n<!--\nvar a = 1;\n//-->\n</script>", "opts": {}, "min": "<script><!--\nvar a = 1;\n//--></script>"}
+{"id": "review c1:138", "src": "<script>\n<!--\nvar a = 1;\n//-->\n</script>", "opts": {"minify_css": true, "minify_js": true}, "min": "<script><!--\nvar a = 1;\n//--></script>"}
+{"id": "review c1:139", "src": "<style>\n<!--\na { b : c }\n-->\n</style>", "opts": {}, "min": "<style><!--\na { b : c }\n--></style>"}
+{"id": "review c1:139", "src": "<style>\n<!--\na { b : c }\n-->\n</style>", "opts": {"minify_css": true, "minify_js": true}, "min": "<style>a{b:c}</style>"}
+{"id": "review c2:1", "src": "<!doctype html><p>a</p><table><tr><td>x</td></tr></table>", "opts": {}, "min": "<!doctype html><p>a</p><table><tr><td>x</table>"}
+{"id": "review c2:1", "src": "<!doctype html><p>a</p><table><tr><td>x</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><p>a</p><table><tr><td>x</table>"}
+{"id": "review c2:2", "src": "<html><body><p>intro</p>\n<table><tr><td>x</td></tr></table></body></html>", "opts": {}, "min": "<body><p>intro</p><table><tr><td>x</table>"}
+{"id": "review c2:2", "src": "<html><body><p>intro</p>\n<table><tr><td>x</td></tr></table></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body><p>intro</p><table><tr><td>x</table>"}
+{"id": "review c2:3", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>a</p><table><tr><td>x</td></tr></table>", "opts": {}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>a</p><table><tr><td>x</table>"}
+{"id": "review c2:3", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>a</p><table><tr><td>x</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"><p>a</p><table><tr><td>x</table>"}
+{"id": "review c2:4", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\"><div><p>a</p><table><tr><td>x</td></tr></table></div>", "opts": {}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\"><div><p>a</p><table><tr><td>x</table></div>"}
+{"id": "review c2:4", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\"><div><p>a</p><table><tr><td>x</td></tr></table></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\"><div><p>a</p><table><tr><td>x</table></div>"}
+{"id": "review c3:0", "src": "<svg><![CDATA[ a > <p> b ]]><rect/></svg>", "opts": {}, "min": "<svg><![CDATA[ a > <p> b ]]><rect/></svg>"}
+{"id": "review c3:0", "src": "<svg><![CDATA[ a > <p> b ]]><rect/></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><![CDATA[ a > <p> b ]]><rect/></svg>"}
+{"id": "review c3:1", "src": "<svg><text><![CDATA[a   b]]></text></svg>", "opts": {}, "min": "<svg><text><![CDATA[a   b]]></text></svg>"}
+{"id": "review c3:1", "src": "<svg><text><![CDATA[a   b]]></text></svg>", "opts": {"minify_css": true, "minify_js": true}, "min": "<svg><text><![CDATA[a   b]]></text></svg>"}
+{"id": "review c3:2", "src": "<math><mtext><![CDATA[x]]></mtext></math><div><![CDATA[x]]>y</div>", "opts": {}, "min": "<math><mtext><![CDATA[x]]></mtext></math><div><![CDATA[x]]>y</div>"}
+{"id": "review c3:2", "src": "<math><mtext><![CDATA[x]]></mtext></math><div><![CDATA[x]]>y</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<math><mtext><![CDATA[x]]></mtext></math><div><![CDATA[x]]>y</div>"}
+{"id": "review c3:3", "src": "<p>a<!-->b</p><p>c--></p>", "opts": {}, "min": "<p>ab<p>c-->"}
+{"id": "review c3:3", "src": "<p>a<!-->b</p><p>c--></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab<p>c-->"}
+{"id": "review c3:4", "src": "<p>a<!--->b</p><p>c--></p>", "opts": {}, "min": "<p>ab<p>c-->"}
+{"id": "review c3:4", "src": "<p>a<!--->b</p><p>c--></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab<p>c-->"}
+{"id": "review c3:5", "src": "<p>a<!-- x --!>b</p><p>c--></p>", "opts": {}, "min": "<p>ab<p>c-->"}
+{"id": "review c3:5", "src": "<p>a<!-- x --!>b</p><p>c--></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab<p>c-->"}
+{"id": "review c3:6", "src": "<p>a<!-- x --!>b</p>", "opts": {}, "min": "<p>ab"}
+{"id": "review c3:6", "src": "<p>a<!-- x --!>b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab"}
+{"id": "review c3:7", "src": "<p>a<?x>b</p><p>c?></p>", "opts": {}, "min": "<p>a<?x>b<p>c?>"}
+{"id": "review c3:7", "src": "<p>a<?x>b</p><p>c?></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<?x>b<p>c?>"}
+{"id": "review c3:8", "src": "<p>a</ x>b</p><p>a</>b</p><p>a</3>b</p>", "opts": {}, "min": "<p>ab<p>ab<p>ab"}
+{"id": "review c3:8", "src": "<p>a</ x>b</p><p>a</>b</p><p>a</3>b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>ab<p>ab<p>ab"}
+{"id": "review c3:9", "src": "<p>a<!x>b<!>c<!DOCTYPE html>d</p>", "opts": {}, "min": "<p>a<!x>b<!>c<!doctype html>d"}
+{"id": "review c3:9", "src": "<p>a<!x>b<!>c<!DOCTYPE html>d</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<!x>b<!>c<!doctype html>d"}
+{"id": "review c3:10", "src": "<div><span>a</span> <span hidden>h</span> <span>b</span></div>", "opts": {}, "min": "<div><span>a</span> <span hidden>h</span><span>b</span></div>"}
+{"id": "review c3:10", "src": "<div><span>a</span> <span hidden>h</span> <span>b</span></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><span>a</span> <span hidden>h</span><span>b</span></div>"}
+{"id": "review c3:11", "src": "<div>a <div hidden>h</div> b</div>", "opts": {}, "min": "<div>a <div hidden>h</div> b</div>"}
+{"id": "review c3:11", "src": "<div>a <div hidden>h</div> b</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div>a <div hidden>h</div> b</div>"}
+{"id": "review c3:12", "src": "<span>a</span> <p hidden>x</p> <span>b</span>", "opts": {}, "min": "<span>a</span> <p hidden>x</p><span>b</span>"}
+{"id": "review c3:12", "src": "<span>a</span> <p hidden>x</p> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <p hidden>x</p><span>b</span>"}
+{"id": "review c3:13", "src": "<span>a</span> <details></details> <span>b</span>", "opts": {}, "min": "<span>a</span><details></details><span>b</span>"}
+{"id": "review c3:13", "src": "<span>a</span> <details></details> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span><details></details><span>b</span>"}
+{"id": "review c3:14", "src": "<span>a</span> <noscript>x</noscript> <span>b</span>", "opts": {}, "min": "<span>a</span> <noscript>x</noscript> <span>b</span>"}
+{"id": "review c3:14", "src": "<span>a</span> <noscript>x</noscript> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <noscript>x</noscript> <span>b</span>"}
+{"id": "review c3:15", "src": "<span>a</span> <br> <span>b</span>", "opts": {}, "min": "<span>a</span> <br> <span>b</span>"}
+{"id": "review c3:15", "src": "<span>a</span> <br> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <br> <span>b</span>"}
+{"id": "review c3:16", "src": "<span>a</span> <hr> <span>b</span>", "opts": {}, "min": "<span>a</span><hr><span>b</span>"}
+{"id": "review c3:16", "src": "<span>a</span> <hr> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span><hr><span>b</span>"}
+{"id": "review c3:17", "src": "<span>a</span> <input type=hidden> <span>b</span>", "opts": {}, "min": "<span>a</span> <input type=hidden> <span>b</span>"}
+{"id": "review c3:17", "src": "<span>a</span> <input type=hidden> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <input type=hidden> <span>b</span>"}
+{"id": "review c3:18", "src": "<span>a</span> <area> <span>b</span>", "opts": {}, "min": "<span>a</span> <area> <span>b</span>"}
+{"id": "review c3:18", "src": "<span>a</span> <area> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span> <area> <span>b</span>"}
+{"id": "review c3:19", "src": "<span>a</span> <option>o</option> <span>b</span>", "opts": {}, "min": "<span>a</span><option>o</option><span>b</span>"}
+{"id": "review c3:19", "src": "<span>a</span> <option>o</option> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a</span><option>o</option><span>b</span>"}
+{"id": "review c3:20", "src": "<b>a</b> <table hidden></table> <b>b</b>", "opts": {}, "min": "<b>a</b> <table hidden></table><b>b</b>"}
+{"id": "review c3:20", "src": "<b>a</b> <table hidden></table> <b>b</b>", "opts": {"minify_css": true, "minify_js": true}, "min": "<b>a</b> <table hidden></table><b>b</b>"}
+{"id": "review c3:21", "src": "<b>a</b> <form hidden></form> <b>b</b>", "opts": {}, "min": "<b>a</b> <form hidden></form><b>b</b>"}
+{"id": "review c3:21", "src": "<b>a</b> <form hidden></form> <b>b</b>", "opts": {"minify_css": true, "minify_js": true}, "min": "<b>a</b> <form hidden></form><b>b</b>"}
+{"id": "review c3:22", "src": "<b>a</b> <ul hidden></ul> <b>b</b>", "opts": {}, "min": "<b>a</b> <ul hidden></ul><b>b</b>"}
+{"id": "review c3:22", "src": "<b>a</b> <ul hidden></ul> <b>b</b>", "opts": {"minify_css": true, "minify_js": true}, "min": "<b>a</b> <ul hidden></ul><b>b</b>"}
+{"id": "review c3:23", "src": "<p>a <b>b</b> <i>c</i> d</p>", "opts": {}, "min": "<p>a <b>b</b> <i>c</i> d"}
+{"id": "review c3:23", "src": "<p>a <b>b</b> <i>c</i> d</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <b>b</b> <i>c</i> d"}
+{"id": "review c3:24", "src": "<p><b>a</b> <script>x</script> <i>b</i></p>", "opts": {}, "min": "<p><b>a</b> <script>x</script><i>b</i>"}
+{"id": "review c3:24", "src": "<p><b>a</b> <script>x</script> <i>b</i></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><b>a</b> <script>x</script><i>b</i>"}
+{"id": "review c3:25", "src": "<p><b>a </b> <script>x</script> <i>b</i></p>", "opts": {}, "min": "<p><b>a </b> <script>x</script><i>b</i>"}
+{"id": "review c3:25", "src": "<p><b>a </b> <script>x</script> <i>b</i></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><b>a </b> <script>x</script><i>b</i>"}
+{"id": "review c3:26", "src": "<p>a <!-- x --> <b>b</b></p>", "opts": {}, "min": "<p>a <b>b</b>"}
+{"id": "review c3:26", "src": "<p>a <!-- x --> <b>b</b></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <b>b</b>"}
+{"id": "review c3:27", "src": "<p>a <script>x</script> <script>y</script> b</p>", "opts": {}, "min": "<p>a <script>x</script><script>y</script> b"}
+{"id": "review c3:27", "src": "<p>a <script>x</script> <script>y</script> b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a <script>x</script><script>y</script> b"}
+{"id": "review c3:28", "src": "<div><b>a</b> <style></style><script></script> <link> <i>b</i></div>", "opts": {}, "min": "<div><b>a</b> <style></style><script></script><link><i>b</i></div>"}
+{"id": "review c3:28", "src": "<div><b>a</b> <style></style><script></script> <link> <i>b</i></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><b>a</b> <style></style><script></script><link><i>b</i></div>"}
+{"id": "review c3:29", "src": "<div> <script></script> <b>a</b> <script></script> </div>", "opts": {}, "min": "<div><script></script><b>a</b><script></script></div>"}
+{"id": "review c3:29", "src": "<div> <script></script> <b>a</b> <script></script> </div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><script></script><b>a</b><script></script></div>"}
+{"id": "review c3:30", "src": "<p>a</p> <script></script> b", "opts": {}, "min": "<p>a</p><script></script> b"}
+{"id": "review c3:30", "src": "<p>a</p> <script></script> b", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a</p><script></script> b"}
+{"id": "review c3:31", "src": "<div><b>a</b> <template></template></div> c", "opts": {}, "min": "<div><b>a</b><template></template></div> c"}
+{"id": "review c3:31", "src": "<div><b>a</b> <template></template></div> c", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><b>a</b><template></template></div> c"}
+{"id": "review c3:32", "src": "<button>a</button> <button>b</button>", "opts": {}, "min": "<button>a</button> <button>b</button>"}
+{"id": "review c3:32", "src": "<button>a</button> <button>b</button>", "opts": {"minify_css": true, "minify_js": true}, "min": "<button>a</button> <button>b</button>"}
+{"id": "review c3:33", "src": "<li>a</li> <li>b</li>", "opts": {}, "min": "<li>a<li>b"}
+{"id": "review c3:33", "src": "<li>a</li> <li>b</li>", "opts": {"minify_css": true, "minify_js": true}, "min": "<li>a<li>b"}
+{"id": "review c3:34", "src": "<td>a</td> <td>b</td>", "opts": {}, "min": "<td>a</td> <td>b</td>"}
+{"id": "review c3:34", "src": "<td>a</td> <td>b</td>", "opts": {"minify_css": true, "minify_js": true}, "min": "<td>a</td> <td>b</td>"}
+{"id": "review c3:35", "src": "<span> <b>a</b> </span><span> <b>b</b> </span>", "opts": {}, "min": "<span> <b>a</b> </span><span> <b>b</b> </span>"}
+{"id": "review c3:35", "src": "<span> <b>a</b> </span><span> <b>b</b> </span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span> <b>a</b> </span><span> <b>b</b> </span>"}
+{"id": "review c3:36", "src": "<a> <img> </a><a> <img> </a>", "opts": {}, "min": "<a> <img> </a><a> <img> </a>"}
+{"id": "review c3:36", "src": "<a> <img> </a><a> <img> </a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<a> <img> </a><a> <img> </a>"}
+{"id": "review c3:37", "src": "<label> <input> a </label>", "opts": {}, "min": "<label> <input> a </label>"}
+{"id": "review c3:37", "src": "<label> <input> a </label>", "opts": {"minify_css": true, "minify_js": true}, "min": "<label> <input> a </label>"}
+{"id": "review c3:38", "src": "<p>a<span> </span>b</p>", "opts": {}, "min": "<p>a<span> </span>b"}
+{"id": "review c3:38", "src": "<p>a<span> </span>b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<span> </span>b"}
+{"id": "review c3:39", "src": "<p>a<span>  </span>  <span>  </span>b</p>", "opts": {}, "min": "<p>a<span> </span> <span> </span>b"}
+{"id": "review c3:39", "src": "<p>a<span>  </span>  <span>  </span>b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<span> </span> <span> </span>b"}
+{"id": "review c3:40", "src": "<p><span>a</span><span> </span><span>b</span></p>", "opts": {}, "min": "<p><span>a</span><span> </span><span>b</span>"}
+{"id": "review c3:40", "src": "<p><span>a</span><span> </span><span>b</span></p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><span>a</span><span> </span><span>b</span>"}
+{"id": "review c3:41", "src": "<p> <span> </span> a</p>", "opts": {}, "min": "<p><span> </span> a"}
+{"id": "review c3:41", "src": "<p> <span> </span> a</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p><span> </span> a"}
+{"id": "review c3:42", "src": "<div>a<div> b </div> c</div>", "opts": {}, "min": "<div>a<div>b</div> c</div>"}
+{"id": "review c3:42", "src": "<div>a<div> b </div> c</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div>a<div>b</div> c</div>"}
+{"id": "review c3:43", "src": "<div><i>a</i> <div>b</div> <i>c</i></div>", "opts": {}, "min": "<div><i>a</i><div>b</div><i>c</i></div>"}
+{"id": "review c3:43", "src": "<div><i>a</i> <div>b</div> <i>c</i></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><i>a</i><div>b</div><i>c</i></div>"}
+{"id": "review c3:44", "src": "<span>a <div>b</div> c</span>", "opts": {}, "min": "<span>a <div>b</div> c</span>"}
+{"id": "review c3:44", "src": "<span>a <div>b</div> c</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<span>a <div>b</div> c</span>"}
+{"id": "review c3:45", "src": "<pre> a  <b> b </b>  </pre><code> a  b </code><pre><span>  a  </span></pre>", "opts": {}, "min": "<pre> a  <b> b </b>  </pre><code> a  b </code><pre><span>  a  </span></pre>"}
+{"id": "review c3:45", "src": "<pre> a  <b> b </b>  </pre><code> a  b </code><pre><span>  a  </span></pre>", "opts": {"minify_css": true, "minify_js": true}, "min": "<pre> a  <b> b </b>  </pre><code> a  b </code><pre><span>  a  </span></pre>"}
+{"id": "review c3:46", "src": "<div>  <pre>  x  </pre>  </div>", "opts": {}, "min": "<div><pre>  x  </pre></div>"}
+{"id": "review c3:46", "src": "<div>  <pre>  x  </pre>  </div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><pre>  x  </pre></div>"}
+{"id": "review c3:47", "src": "<textarea>  </textarea><div><textarea> a </textarea> <textarea>b</textarea></div>", "opts": {}, "min": "<textarea>  </textarea><div><textarea> a </textarea> <textarea>b</textarea></div>"}
+{"id": "review c3:47", "src": "<textarea>  </textarea><div><textarea> a </textarea> <textarea>b</textarea></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<textarea>  </textarea><div><textarea> a </textarea> <textarea>b</textarea></div>"}
+{"id": "review c3:48", "src": "<option> a  b </option><select><option> a </option> <option>b</option></select>", "opts": {}, "min": "<option>a b</option><select><option>a<option>b</select>"}
+{"id": "review c3:48", "src": "<option> a  b </option><select><option> a </option> <option>b</option></select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<option>a b</option><select><option>a<option>b</select>"}
+{"id": "review c3:49", "src": "<dl> <dt>a</dt> <dd>b</dd> </dl>", "opts": {}, "min": "<dl><dt>a<dd>b</dl>"}
+{"id": "review c3:49", "src": "<dl> <dt>a</dt> <dd>b</dd> </dl>", "opts": {"minify_css": true, "minify_js": true}, "min": "<dl><dt>a<dd>b</dl>"}
+{"id": "review c3:50", "src": "<p>a</p> <p>b</p>", "opts": {}, "min": "<p>a<p>b"}
+{"id": "review c3:50", "src": "<p>a</p> <p>b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<p>b"}
+{"id": "review c3:51", "src": "<p>a</p>b", "opts": {}, "min": "<p>a</p>b"}
+{"id": "review c3:51", "src": "<p>a</p>b", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a</p>b"}
+{"id": "review c3:52", "src": "<p>a</p><span>b</span>", "opts": {}, "min": "<p>a</p><span>b</span>"}
+{"id": "review c3:52", "src": "<p>a</p><span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a</p><span>b</span>"}
+{"id": "review c3:53", "src": "<p>a</p><!-- c --><p>b</p>", "opts": {}, "min": "<p>a<p>b"}
+{"id": "review c3:53", "src": "<p>a</p><!-- c --><p>b</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a<p>b"}
+{"id": "review c3:54", "src": "<div><p>a</p><!-- c --></div>", "opts": {}, "min": "<div><p>a</div>"}
+{"id": "review c3:54", "src": "<div><p>a</p><!-- c --></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><p>a</div>"}
+{"id": "review c3:55", "src": "<div><p>a</p> </div><span><p>a</p></span><x-y><p>a</p></x-y><a><p>a</p></a>", "opts": {}, "min": "<div><p>a</div><span><p>a</p></span><x-y><p>a</p></x-y><a><p>a</p></a>"}
+{"id": "review c3:55", "src": "<div><p>a</p> </div><span><p>a</p></span><x-y><p>a</p></x-y><a><p>a</p></a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div><p>a</div><span><p>a</p></span><x-y><p>a</p></x-y><a><p>a</p></a>"}
+{"id": "review c3:56", "src": "<ul><li>a</li><!-- x --><li>b</li><!-- y --></ul>", "opts": {}, "min": "<ul><li>a<li>b</ul>"}
+{"id": "review c3:56", "src": "<ul><li>a</li><!-- x --><li>b</li><!-- y --></ul>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ul><li>a<li>b</ul>"}
+{"id": "review c3:57", "src": "<ul><li>a</li>text<li>b</li></ul>", "opts": {}, "min": "<ul><li>a</li>text<li>b</ul>"}
+{"id": "review c3:57", "src": "<ul><li>a</li>text<li>b</li></ul>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ul><li>a</li>text<li>b</ul>"}
+{"id": "review c3:58", "src": "<ul><li>a</li><script></script><li>b</li><template></template></ul>", "opts": {}, "min": "<ul><li>a</li><script></script><li>b</li><template></template></ul>"}
+{"id": "review c3:58", "src": "<ul><li>a</li><script></script><li>b</li><template></template></ul>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ul><li>a</li><script></script><li>b</li><template></template></ul>"}
+{"id": "review c3:59", "src": "<ul><li>a</li><div>d</div></ul><ol><li>a</li> x</ol>", "opts": {}, "min": "<ul><li>a</li><div>d</div></ul><ol><li>a</li> x</ol>"}
+{"id": "review c3:59", "src": "<ul><li>a</li><div>d</div></ul><ol><li>a</li> x</ol>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ul><li>a</li><div>d</div></ul><ol><li>a</li> x</ol>"}
+{"id": "review c3:60", "src": "<dl><dt>a</dt><div>x</div><dd>b</dd>c</dl>", "opts": {}, "min": "<dl><dt>a</dt><div>x</div><dd>b</dd>c</dl>"}
+{"id": "review c3:60", "src": "<dl><dt>a</dt><div>x</div><dd>b</dd>c</dl>", "opts": {"minify_css": true, "minify_js": true}, "min": "<dl><dt>a</dt><div>x</div><dd>b</dd>c</dl>"}
+{"id": "review c3:61", "src": "<table><thead><tr><th>a</th></tr></thead><tr><td>b</td></tr></table>", "opts": {}, "min": "<table><thead><tr><th>a</thead><tr><td>b</table>"}
+{"id": "review c3:61", "src": "<table><thead><tr><th>a</th></tr></thead><tr><td>b</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><thead><tr><th>a</thead><tr><td>b</table>"}
+{"id": "review c3:62", "src": "<table><tbody><tr><td>a</td></tr></tbody><tbody><tr><td>b</td></tr></tbody></table>", "opts": {}, "min": "<table><tbody><tr><td>a<tbody><tr><td>b</table>"}
+{"id": "review c3:62", "src": "<table><tbody><tr><td>a</td></tr></tbody><tbody><tr><td>b</td></tr></tbody></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><tbody><tr><td>a<tbody><tr><td>b</table>"}
+{"id": "review c3:63", "src": "<table><tr><td>a</td><script></script><td>b</td></tr><script></script><tr><td>c</td></tr></table>", "opts": {}, "min": "<table><tr><td>a</td><script></script><td>b</tr><script></script><tr><td>c</table>"}
+{"id": "review c3:63", "src": "<table><tr><td>a</td><script></script><td>b</td></tr><script></script><tr><td>c</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><tr><td>a</td><script></script><td>b</tr><script></script><tr><td>c</table>"}
+{"id": "review c3:64", "src": "<table><caption>a</caption><tr><td>b</td></tr></table>", "opts": {}, "min": "<table><caption>a</caption><tr><td>b</table>"}
+{"id": "review c3:64", "src": "<table><caption>a</caption><tr><td>b</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><caption>a</caption><tr><td>b</table>"}
+{"id": "review c3:65", "src": "<table><colgroup><col></colgroup><colgroup> <col> </colgroup><tr><td>b</td></tr></table>", "opts": {}, "min": "<table><colgroup><col></colgroup><colgroup><col></colgroup><tr><td>b</table>"}
+{"id": "review c3:65", "src": "<table><colgroup><col></colgroup><colgroup> <col> </colgroup><tr><td>b</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><colgroup><col></colgroup><colgroup><col></colgroup><tr><td>b</table>"}
+{"id": "review c3:66", "src": "<table><colgroup><template></template></colgroup><tr><td>b</td></tr></table>", "opts": {}, "min": "<table><colgroup><template></template></colgroup><tr><td>b</table>"}
+{"id": "review c3:66", "src": "<table><colgroup><template></template></colgroup><tr><td>b</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><colgroup><template></template></colgroup><tr><td>b</table>"}
+{"id": "review c3:67", "src": "<table><td>a</td><td>b</td></table>", "opts": {}, "min": "<table><td>a<td>b</table>"}
+{"id": "review c3:67", "src": "<table><td>a</td><td>b</td></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><td>a<td>b</table>"}
+{"id": "review c3:68", "src": "<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>", "opts": {}, "min": "<table><tr><td><table><tr><td>a</table></table>"}
+{"id": "review c3:68", "src": "<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<table><tr><td><table><tr><td>a</table></table>"}
+{"id": "review c3:69", "src": "<select><optgroup label=a><option>x</option></optgroup><option>y</option></select>", "opts": {}, "min": "<select><optgroup label=a><option>x</optgroup><option>y</select>"}
+{"id": "review c3:69", "src": "<select><optgroup label=a><option>x</option></optgroup><option>y</option></select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<select><optgroup label=a><option>x</optgroup><option>y</select>"}
+{"id": "review c3:70", "src": "<select><option>x</option><hr><option>y</option></select>", "opts": {}, "min": "<select><option>x</option><hr><option>y</select>"}
+{"id": "review c3:70", "src": "<select><option>x</option><hr><option>y</option></select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<select><option>x</option><hr><option>y</select>"}
+{"id": "review c3:71", "src": "<ruby>a<rt>b</rt>c<rt>d</rt></ruby><ruby>a<rp>(</rp><rt>b</rt><rp>)</rp></ruby>", "opts": {}, "min": "<ruby>a<rt>b</rt>c<rt>d</ruby><ruby>a<rp>(<rt>b<rp>)</ruby>"}
+{"id": "review c3:71", "src": "<ruby>a<rt>b</rt>c<rt>d</rt></ruby><ruby>a<rp>(</rp><rt>b</rt><rp>)</rp></ruby>", "opts": {"minify_css": true, "minify_js": true}, "min": "<ruby>a<rt>b</rt>c<rt>d</ruby><ruby>a<rp>(<rt>b<rp>)</ruby>"}
+{"id": "review c3:72", "src": "<html><head></head><body></body></html>", "opts": {}, "min": "<body>"}
+{"id": "review c3:72", "src": "<html><head></head><body></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body>"}
+{"id": "review c3:73", "src": "<html lang=en><head><script></script></head><body><script></script></body></html>", "opts": {}, "min": "<html lang=en><script></script><body><script></script>"}
+{"id": "review c3:73", "src": "<html lang=en><head><script></script></head><body><script></script></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<html lang=en><script></script><body><script></script>"}
+{"id": "review c3:74", "src": "<html><head></head><body><link rel=a><p>x</p></body></html>", "opts": {}, "min": "<body><link rel=a><p>x"}
+{"id": "review c3:74", "src": "<html><head></head><body><link rel=a><p>x</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body><link rel=a><p>x"}
+{"id": "review c3:75", "src": "<html><head><title>t</title></head><body> <meta name=a></body></html>", "opts": {}, "min": "<title>t</title><body><meta name=a>"}
+{"id": "review c3:75", "src": "<html><head><title>t</title></head><body> <meta name=a></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title><body><meta name=a>"}
+{"id": "review c3:76", "src": "<html><head><title>t</title></head><body><!-- c --><style></style></body></html>", "opts": {}, "min": "<title>t</title><body><style></style>"}
+{"id": "review c3:76", "src": "<html><head><title>t</title></head><body><!-- c --><style></style></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title><body><style></style>"}
+{"id": "review c3:77", "src": "<html><head><title>t</title></head><body><base href=x><title>u</title></body></html>", "opts": {}, "min": "<title>t</title><body><base href=x><title>u</title>"}
+{"id": "review c3:77", "src": "<html><head><title>t</title></head><body><base href=x><title>u</title></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title><body><base href=x><title>u</title>"}
+{"id": "review c3:78", "src": "<html><head><title>t</title></head><body><noscript></noscript><noframes></noframes><bgsound><basefont></body></html>", "opts": {}, "min": "<title>t</title><body><noscript></noscript><noframes></noframes><bgsound><basefont>"}
+{"id": "review c3:78", "src": "<html><head><title>t</title></head><body><noscript></noscript><noframes></noframes><bgsound><basefont></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title><body><noscript></noscript><noframes></noframes><bgsound><basefont>"}
+{"id": "review c3:79", "src": "<html><head><title>t</title></head><body class=a><script></script></body></html>", "opts": {}, "min": "<title>t</title><body class=a><script></script>"}
+{"id": "review c3:79", "src": "<html><head><title>t</title></head><body class=a><script></script></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title><body class=a><script></script>"}
+{"id": "review c3:80", "src": "<html><body>a</body></html>", "opts": {}, "min": "<body>a"}
+{"id": "review c3:80", "src": "<html><body>a</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body>a"}
+{"id": "review c3:81", "src": "<html><head> </head> <body> a </body> </html>", "opts": {}, "min": "<body>a"}
+{"id": "review c3:81", "src": "<html><head> </head> <body> a </body> </html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body>a"}
+{"id": "review c3:82", "src": "<html> <head><meta charset=x> </head>text<p>y</p></html>", "opts": {}, "min": "<meta charset=x></head>text<p>y"}
+{"id": "review c3:82", "src": "<html> <head><meta charset=x> </head>text<p>y</p></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<meta charset=x></head>text<p>y"}
+{"id": "review c3:83", "src": "<head><title>t</title><div>d</div><meta name=x></head><body>b</body>", "opts": {}, "min": "<title>t</title><div>d</div><meta name=x>b"}
+{"id": "review c3:83", "src": "<head><title>t</title><div>d</div><meta name=x></head><body>b</body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title><div>d</div><meta name=x>b"}
+{"id": "review c3:84", "src": "<html><head><title>t</title></head><script></script><body>b</body></html>", "opts": {}, "min": "<title>t</title></head><script></script><body>b"}
+{"id": "review c3:84", "src": "<html><head><title>t</title></head><script></script><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title></head><script></script><body>b"}
+{"id": "review c3:85", "src": "<title>t</title><p>x</p><title>u</title>", "opts": {}, "min": "<title>t</title><p>x</p><title>u</title>"}
+{"id": "review c3:85", "src": "<title>t</title><p>x</p><title>u</title>", "opts": {"minify_css": true, "minify_js": true}, "min": "<title>t</title><p>x</p><title>u</title>"}
+{"id": "review c3:86", "src": "<html><head></head></html>", "opts": {}, "min": ""}
+{"id": "review c3:86", "src": "<html><head></head></html>", "opts": {"minify_css": true, "minify_js": true}, "min": ""}
+{"id": "review c3:87", "src": "<html><head></head><body> </body></html>", "opts": {}, "min": "<body>"}
+{"id": "review c3:87", "src": "<html><head></head><body> </body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body>"}
+{"id": "review c3:88", "src": "<html><body><head><title>x</title></head>a</body></html>", "opts": {}, "min": "<body><title>x</title>a"}
+{"id": "review c3:88", "src": "<html><body><head><title>x</title></head>a</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<body><title>x</title>a"}
+{"id": "review c3:89", "src": "<body><body class=x><html lang=en>a", "opts": {}, "min": "<body><body class=x><html lang=en>a"}
+{"id": "review c3:89", "src": "<body><body class=x><html lang=en>a", "opts": {"minify_css": true, "minify_js": true}, "min": "<body><body class=x><html lang=en>a"}
+{"id": "review c3:90", "src": "<html><html><head><head><body><body>a", "opts": {}, "min": "<body>a"}
+{"id": "review c3:90", "src": "<html><html><head><head><body><body>a", "opts": {"minify_css": true, "minify_js": true}, "min": "<body>a"}
+{"id": "review c3:91", "src": "<p>{{ a }} {{ b }}</p><p>{{a}}  {% if x %}  y  {% endif %}</p>", "opts": {}, "min": "<p>{{ a }} {{ b }}<p>{{a}} {% if x %} y {% endif %}"}
+{"id": "review c3:92", "src": "<div class=\"{{ a }}\"  id=x>  y  </div><div {{ attrs }}>z</div><div {% if a %}hidden{% endif %}>z</div>", "opts": {}, "min": "<div class=\"{{ a }}\" id=x>y</div><div attrs {{ }}>z</div><div %} %}hidden{% a endif if {%>z</div>"}
+{"id": "review c3:93", "src": "<a href=\"{{ url('x', a='b') }}\" class='a'>x</a><input value={{x}} disabled>", "opts": {}, "min": "<a href=\"{{ url('x', a='b') }}\" class=a>x</a><input disabled value={{x}}>"}
+{"id": "review c3:94", "src": "<script> var a = {{ a|tojson }} ; </script><style> a { color : {{ c }} } </style>", "opts": {}, "min": "<script>var a = {{ a|tojson }} ;</script><style>a { color : {{ c }} }</style>"}
+{"id": "review c3:95", "src": "{% for x in y %}<li>{{ x }}</li>{% endfor %}", "opts": {}, "min": "{% for x in y %}<li>{{ x }}</li>{% endfor %}"}
+{"id": "review c3:96", "src": "<ul>{% for x in y %} <li> {{ x }} </li> {% endfor %}</ul>", "opts": {}, "min": "<ul>{% for x in y %} <li>{{ x }}</li> {% endfor %}</ul>"}
+{"id": "review c3:97", "src": "<p>a</p>{% if x %}<p>b</p>{% endif %}", "opts": {}, "min": "<p>a</p>{% if x %}<p>b</p>{% endif %}"}
+{"id": "review c3:97", "src": "<p>a</p>{% if x %}<p>b</p>{% endif %}", "opts": {"minify_css": true, "minify_js": true}, "min": "<p>a</p>{% if x %}<p>b</p>{% endif %}"}
+{"id": "review c3:98", "src": "<table>{% for r in rows %}<tr><td>{{ r }}</td></tr>{% endfor %}</table>", "opts": {}, "min": "<table>{% for r in rows %}<tr><td>{{ r }}</tr>{% endfor %}</table>"}
+{"id": "review c3:99", "src": "<%= a %> <% if (a > b) { %> <p> x </p> <% } %>", "opts": {}, "min": "&lt;%= a %> &lt;% if (a > b) { %> <p>x</p> &lt;% } %>"}
+{"id": "review c3:99", "src": "<%= a %> <% if (a > b) { %> <p> x </p> <% } %>", "opts": {"minify_css": true, "minify_js": true}, "min": "&lt;%= a %> &lt;% if (a > b) { %> <p>x</p> &lt;% } %>"}
+{"id": "review c3:100", "src": "<div title=\"<%= a %>\" <%= b %> >x</div>", "opts": {}, "min": "<div title=\"<%= a %>\" % <%=b>>x</div>"}
+{"id": "review c3:100", "src": "<div title=\"<%= a %>\" <%= b %> >x</div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<div title=\"<%= a %>\" % <%=b>>x</div>"}
+{"id": "review c3:101", "src": "<p>a {# c #} b</p><p>{{ \"}}\" }}</p><p>{{ a</p><p>b }}</p>", "opts": {}, "min": "<p>a {# c #} b<p>{{ \"}}\" }}<p>{{ a<p>b }}"}
+{"id": "review c3:102", "src": "<textarea>{{ a }}</textarea><title>{{ t }}  x</title><pre>{{ a }}  {{ b }}</pre>", "opts": {}, "min": "<textarea>{{ a }}</textarea><title>{{ t }}  x</title><pre>{{ a }}  {{ b }}</pre>"}
+{"id": "review c3:103", "src": "<p>a{{ b }}</p> <p>{{ c }}</p>", "opts": {}, "min": "<p>a{{ b }}<p>{{ c }}"}
+{"id": "review c3:104", "src": "<span>a</span> {{ b }} <span>c</span>", "opts": {}, "min": "<span>a</span> {{ b }} <span>c</span>"}
+{"id": "review c3:105", "src": "<div> {{ b }} </div>", "opts": {}, "min": "<div>{{ b }}</div>"}
+{"id": "review c3:106", "src": "<!doctype html><table><thead><tr><th>a</th></tr></thead><tr><td>b</td></tr></table>", "opts": {}, "min": "<!doctype html><table><thead><tr><th>a</thead><tr><td>b</table>"}
+{"id": "review c3:106", "src": "<!doctype html><table><thead><tr><th>a</th></tr></thead><tr><td>b</td></tr></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><table><thead><tr><th>a</thead><tr><td>b</table>"}
+{"id": "review c3:107", "src": "<!doctype html><table><tbody><tr><td>a</td></tr></tbody><tbody><tr><td>b</td></tr></tbody></table>", "opts": {}, "min": "<!doctype html><table><tbody><tr><td>a<tbody><tr><td>b</table>"}
+{"id": "review c3:107", "src": "<!doctype html><table><tbody><tr><td>a</td></tr></tbody><tbody><tr><td>b</td></tr></tbody></table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><table><tbody><tr><td>a<tbody><tr><td>b</table>"}
+{"id": "review c3:108", "src": "<!doctype html><html><head></head><body></body></html>", "opts": {}, "min": "<!doctype html><body>"}
+{"id": "review c3:108", "src": "<!doctype html><html><head></head><body></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body>"}
+{"id": "review c3:109", "src": "<!doctype html><html lang=en><head><script></script></head><body><script></script></body></html>", "opts": {}, "min": "<!doctype html><html lang=en><script></script><body><script></script>"}
+{"id": "review c3:109", "src": "<!doctype html><html lang=en><head><script></script></head><body><script></script></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><html lang=en><script></script><body><script></script>"}
+{"id": "review c3:110", "src": "<!doctype html><html><head></head><body><link rel=a><p>x</p></body></html>", "opts": {}, "min": "<!doctype html><body><link rel=a><p>x"}
+{"id": "review c3:110", "src": "<!doctype html><html><head></head><body><link rel=a><p>x</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body><link rel=a><p>x"}
+{"id": "review c3:111", "src": "<!doctype html><html><head><title>t</title></head><body> <meta name=a></body></html>", "opts": {}, "min": "<!doctype html><title>t</title><body><meta name=a>"}
+{"id": "review c3:111", "src": "<!doctype html><html><head><title>t</title></head><body> <meta name=a></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title><body><meta name=a>"}
+{"id": "review c3:112", "src": "<!doctype html><html><head><title>t</title></head><body><!-- c --><style></style></body></html>", "opts": {}, "min": "<!doctype html><title>t</title><body><style></style>"}
+{"id": "review c3:112", "src": "<!doctype html><html><head><title>t</title></head><body><!-- c --><style></style></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title><body><style></style>"}
+{"id": "review c3:113", "src": "<!doctype html><html><head><title>t</title></head><body><base href=x><title>u</title></body></html>", "opts": {}, "min": "<!doctype html><title>t</title><body><base href=x><title>u</title>"}
+{"id": "review c3:113", "src": "<!doctype html><html><head><title>t</title></head><body><base href=x><title>u</title></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title><body><base href=x><title>u</title>"}
+{"id": "review c3:114", "src": "<!doctype html><html><head><title>t</title></head><body><noscript></noscript><noframes></noframes><bgsound><basefont></body></html>", "opts": {}, "min": "<!doctype html><title>t</title><body><noscript></noscript><noframes></noframes><bgsound><basefont>"}
+{"id": "review c3:114", "src": "<!doctype html><html><head><title>t</title></head><body><noscript></noscript><noframes></noframes><bgsound><basefont></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title><body><noscript></noscript><noframes></noframes><bgsound><basefont>"}
+{"id": "review c3:115", "src": "<!doctype html><html><head><title>t</title></head><body class=a><script></script></body></html>", "opts": {}, "min": "<!doctype html><title>t</title><body class=a><script></script>"}
+{"id": "review c3:115", "src": "<!doctype html><html><head><title>t</title></head><body class=a><script></script></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title><body class=a><script></script>"}
+{"id": "review c3:116", "src": "<!doctype html><html><body>a</body></html>", "opts": {}, "min": "<!doctype html><body>a"}
+{"id": "review c3:116", "src": "<!doctype html><html><body>a</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body>a"}
+{"id": "review c3:117", "src": "<!doctype html><html><head> </head> <body> a </body> </html>", "opts": {}, "min": "<!doctype html><body>a"}
+{"id": "review c3:117", "src": "<!doctype html><html><head> </head> <body> a </body> </html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body>a"}
+{"id": "review c3:118", "src": "<!doctype html><html> <head><meta charset=x> </head>text<p>y</p></html>", "opts": {}, "min": "<!doctype html><meta charset=x></head>text<p>y"}
+{"id": "review c3:118", "src": "<!doctype html><html> <head><meta charset=x> </head>text<p>y</p></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><meta charset=x></head>text<p>y"}
+{"id": "review c3:119", "src": "<!doctype html><head><title>t</title><div>d</div><meta name=x></head><body>b</body>", "opts": {}, "min": "<!doctype html><title>t</title><div>d</div><meta name=x>b"}
+{"id": "review c3:119", "src": "<!doctype html><head><title>t</title><div>d</div><meta name=x></head><body>b</body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title><div>d</div><meta name=x>b"}
+{"id": "review c3:120", "src": "<!doctype html><html><head><title>t</title></head><script></script><body>b</body></html>", "opts": {}, "min": "<!doctype html><title>t</title></head><script></script><body>b"}
+{"id": "review c3:120", "src": "<!doctype html><html><head><title>t</title></head><script></script><body>b</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title></head><script></script><body>b"}
+{"id": "review c3:121", "src": "<!doctype html><html><head></head></html>", "opts": {}, "min": "<!doctype html>"}
+{"id": "review c3:121", "src": "<!doctype html><html><head></head></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html>"}
+{"id": "review c3:122", "src": "<!doctype html><html><head></head><body> </body></html>", "opts": {}, "min": "<!doctype html><body>"}
+{"id": "review c3:122", "src": "<!doctype html><html><head></head><body> </body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body>"}
+{"id": "review c3:123", "src": "<!doctype html><html><body><head><title>x</title></head>a</body></html>", "opts": {}, "min": "<!doctype html><body><title>x</title>a"}
+{"id": "review c3:123", "src": "<!doctype html><html><body><head><title>x</title></head>a</body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body><title>x</title>a"}
+{"id": "review c3:124", "src": "<!doctype html><body><body class=x><html lang=en>a", "opts": {}, "min": "<!doctype html><body><body class=x><html lang=en>a"}
+{"id": "review c3:124", "src": "<!doctype html><body><body class=x><html lang=en>a", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body><body class=x><html lang=en>a"}
+{"id": "review c3:125", "src": "<!doctype html><html><html><head><head><body><body>a", "opts": {}, "min": "<!doctype html><body>a"}
+{"id": "review c3:125", "src": "<!doctype html><html><html><head><head><body><body>a", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body>a"}
+{"id": "review c4:0", "src": "<!doctype html><style>input[type=text]{border:1px solid red}</style><input type=text>", "opts": {}, "min": "<!doctype html><style>input[type=text]{border:1px solid red}</style><input type=text>"}
+{"id": "review c4:0", "src": "<!doctype html><style>input[type=text]{border:1px solid red}</style><input type=text>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>input[type=text]{border:1px solid red}</style><input type=text>"}
+{"id": "review c4:1", "src": "<!doctype html><style>input[type=\"text\"],input:not([type]){border-top-style:dashed}input{border-top-style:dotted}</style><form><input type=\"text\" name=q></form>", "opts": {}, "min": "<!doctype html><style>input[type=\"text\"],input:not([type]){border-top-style:dashed}input{border-top-style:dotted}</style><form><input name=q type=text></form>"}
+{"id": "review c4:1", "src": "<!doctype html><style>input[type=\"text\"],input:not([type]){border-top-style:dashed}input{border-top-style:dotted}</style><form><input type=\"text\" name=q></form>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>input[type=\"text\"],input:not([type]){border-top-style:dashed}input{border-top-style:dotted}</style><form><input name=q type=text></form>"}
+{"id": "review c4:2", "src": "<!doctype html><style>ul[class]{list-style:none}a:not([class]){color:red}</style><ul class=\"\"><li>a</li></ul><a class=\"\" href=x>y</a>", "opts": {}, "min": "<!doctype html><style>ul[class]{list-style:none}a:not([class]){color:red}</style><ul class><li>a</ul><a class href=x>y</a>"}
+{"id": "review c4:2", "src": "<!doctype html><style>ul[class]{list-style:none}a:not([class]){color:red}</style><ul class=\"\"><li>a</li></ul><a class=\"\" href=x>y</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>ul[class]{list-style:none}a:not([class]){color:red}</style><ul class><li>a</ul><a class href=x>y</a>"}
+{"id": "review c4:3", "src": "<!doctype html><style>[id]{color:red}</style><p id=\"\">x</p>", "opts": {}, "min": "<!doctype html><style>[id]{color:red}</style><p id>x"}
+{"id": "review c4:3", "src": "<!doctype html><style>[id]{color:red}</style><p id=\"\">x</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>[id]{color:red}</style><p id>x"}
+{"id": "review c4:4", "src": "<!doctype html><style>form[method=get]{color:red}button[type=submit]{color:red}</style><form method=get><button type=submit>x</button></form>", "opts": {}, "min": "<!doctype html><style>form[method=get]{color:red}button[type=submit]{color:red}</style><form method=get><button type=submit>x</button></form>"}
+{"id": "review c4:4", "src": "<!doctype html><style>form[method=get]{color:red}button[type=submit]{color:red}</style><form method=get><button type=submit>x</button></form>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>form[method=get]{color:red}button[type=submit]{color:red}</style><form method=get><button type=submit>x</button></form>"}
+{"id": "review c4:5", "src": "<!doctype html><style>div:empty{display:none}</style><div> </div><span>x</span>", "opts": {}, "min": "<!doctype html><style>div:empty{display:none}</style><div> </div><span>x</span>"}
+{"id": "review c4:5", "src": "<!doctype html><style>div:empty{display:none}</style><div> </div><span>x</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>div:empty{display:none}</style><div> </div><span>x</span>"}
+{"id": "review c4:6", "src": "<!doctype html><style>p:first-child{color:red}</style><div><!-- c --><p>x</p></div>", "opts": {}, "min": "<!doctype html><style>p:first-child{color:red}</style><div><p>x</div>"}
+{"id": "review c4:6", "src": "<!doctype html><style>p:first-child{color:red}</style><div><!-- c --><p>x</p></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>p:first-child{color:red}</style><div><p>x</div>"}
+{"id": "review c4:7", "src": "<!doctype html><style>div>p:only-child{color:red}</style><div> <p>x</p> </div>", "opts": {}, "min": "<!doctype html><style>div>p:only-child{color:red}</style><div><p>x</div>"}
+{"id": "review c4:7", "src": "<!doctype html><style>div>p:only-child{color:red}</style><div> <p>x</p> </div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>div>p:only-child{color:red}</style><div><p>x</div>"}
+{"id": "review c4:8", "src": "<!doctype html><style>[class=\"a  b\"]{color:red}[class=\" a\"]{color:red}</style><p class=\"a  b\">x</p><p class=\" a\">y</p>", "opts": {}, "min": "<!doctype html><style>[class=\"a  b\"]{color:red}[class=\" a\"]{color:red}</style><p class=\"a  b\">x<p class=\" a\">y"}
+{"id": "review c4:8", "src": "<!doctype html><style>[class=\"a  b\"]{color:red}[class=\" a\"]{color:red}</style><p class=\"a  b\">x</p><p class=\" a\">y</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>[class=\"a  b\"]{color:red}[class=\" a\"]{color:red}</style><p class=\"a  b\">x<p class=\" a\">y"}
+{"id": "review c4:9", "src": "<!doctype html><style>[style]{color:red}</style><p style=\"\">x</p><p style=\" \">y</p>", "opts": {}, "min": "<!doctype html><style>[style]{color:red}</style><p style>x<p style>y"}
+{"id": "review c4:9", "src": "<!doctype html><style>[style]{color:red}</style><p style=\"\">x</p><p style=\" \">y</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>[style]{color:red}</style><p style>x<p style>y"}
+{"id": "review c4:10", "src": "<!doctype html><style>script{display:block}</style><span>a</span> <script type=\"text/plain\">x</script> <span>b</span>", "opts": {}, "min": "<!doctype html><style>script{display:block}</style><span>a</span> <script type=text/plain>x</script><span>b</span>"}
+{"id": "review c4:10", "src": "<!doctype html><style>script{display:block}</style><span>a</span> <script type=\"text/plain\">x</script> <span>b</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>script{display:block}</style><span>a</span> <script type=text/plain>x</script><span>b</span>"}
+{"id": "review c4:11", "src": "<!doctype html><style>[title=\"\"]{color:red}img[alt=\"\"]{border-top-style:dotted}a[href=\"\"]{color:red}[lang=\"\"]{color:red}</style><p title=\"\">x</p><img alt=\"\" src=a><a href=\"\">l</a><p lang=\"\">z</p>", "opts": {}, "min": "<!doctype html><style>[title=\"\"]{color:red}img[alt=\"\"]{border-top-style:dotted}a[href=\"\"]{color:red}[lang=\"\"]{color:red}</style><p title>x</p><img alt src=a><a href>l</a><p lang>z"}
+{"id": "review c4:11", "src": "<!doctype html><style>[title=\"\"]{color:red}img[alt=\"\"]{border-top-style:dotted}a[href=\"\"]{color:red}[lang=\"\"]{color:red}</style><p title=\"\">x</p><img alt=\"\" src=a><a href=\"\">l</a><p lang=\"\">z</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>[title=\"\"]{color:red}img[alt=\"\"]{border-top-style:dotted}a[href=\"\"]{color:red}[lang=\"\"]{color:red}</style><p title>x</p><img alt src=a><a href>l</a><p lang>z"}
+{"id": "review c4:12", "src": "<!doctype html><style>a[target=_self]{color:red}a[rel=\"\"]{color:red}img[loading=eager]{border-top-style:dotted}td[colspan=\"1\"]{color:red}</style><a target=_self href=x rel=\"\">x</a><img loading=eager src=a><table><tr><td colspan=1>x</table>", "opts": {}, "min": "<!doctype html><style>a[target=_self]{color:red}a[rel=\"\"]{color:red}img[loading=eager]{border-top-style:dotted}td[colspan=\"1\"]{color:red}</style><a href=x rel target=_self>x</a><img loading=eager src=a><table><tr><td colspan=1>x</table>"}
+{"id": "review c4:12", "src": "<!doctype html><style>a[target=_self]{color:red}a[rel=\"\"]{color:red}img[loading=eager]{border-top-style:dotted}td[colspan=\"1\"]{color:red}</style><a target=_self href=x rel=\"\">x</a><img loading=eager src=a><table><tr><td colspan=1>x</table>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><style>a[target=_self]{color:red}a[rel=\"\"]{color:red}img[loading=eager]{border-top-style:dotted}td[colspan=\"1\"]{color:red}</style><a href=x rel target=_self>x</a><img loading=eager src=a><table><tr><td colspan=1>x</table>"}
+{"id": "review c5:0", "src": "<!doctype html><select><optgroup label=a><option>x</option></optgroup><optgroup label=b><option>y</option></optgroup></select>", "opts": {}, "min": "<!doctype html><select><optgroup label=a><option>x<optgroup label=b><option>y</select>"}
+{"id": "review c5:0", "src": "<!doctype html><select><optgroup label=a><option>x</option></optgroup><optgroup label=b><option>y</option></optgroup></select>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><select><optgroup label=a><option>x<optgroup label=b><option>y</select>"}
+{"id": "review c5:1", "src": "<!doctype html><div><optgroup label=a>x</optgroup><optgroup label=b>y</optgroup></div>", "opts": {}, "min": "<!doctype html><div><optgroup label=a>x</optgroup><optgroup label=b>y</div>"}
+{"id": "review c5:1", "src": "<!doctype html><div><optgroup label=a>x</optgroup><optgroup label=b>y</optgroup></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><div><optgroup label=a>x</optgroup><optgroup label=b>y</div>"}
+{"id": "review c5:2", "src": "<!doctype html><datalist id=d><optgroup label=a><option>x</option></optgroup><optgroup label=b><option>y</option></optgroup></datalist>", "opts": {}, "min": "<!doctype html><datalist id=d><optgroup label=a><option>x</optgroup><optgroup label=b><option>y</datalist>"}
+{"id": "review c5:2", "src": "<!doctype html><datalist id=d><optgroup label=a><option>x</option></optgroup><optgroup label=b><option>y</option></optgroup></datalist>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><datalist id=d><optgroup label=a><option>x</optgroup><optgroup label=b><option>y</datalist>"}
+{"id": "review c5:3", "src": "<!doctype html><div><rt>a</rt><rt>b</rt></div>", "opts": {}, "min": "<!doctype html><div><rt>a</rt><rt>b</div>"}
+{"id": "review c5:3", "src": "<!doctype html><div><rt>a</rt><rt>b</rt></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><div><rt>a</rt><rt>b</div>"}
+{"id": "review c5:4", "src": "<!doctype html><div><rp>a</rp><rt>b</rt></div>", "opts": {}, "min": "<!doctype html><div><rp>a</rp><rt>b</div>"}
+{"id": "review c5:4", "src": "<!doctype html><div><rp>a</rp><rt>b</rt></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><div><rp>a</rp><rt>b</div>"}
+{"id": "review c5:5", "src": "<!doctype html><a href=\"?a=1&amp;lang=en&amp;copy=1&amp;reg=us&amp;lt;x&amp;amp;y&amp;not;z\">x</a>", "opts": {}, "min": "<!doctype html><a href=\"?a=1&lang=en&copy=1&reg=us&amp;lt;x&amp;amp;y&amp;not;z\">x</a>"}
+{"id": "review c5:5", "src": "<!doctype html><a href=\"?a=1&amp;lang=en&amp;copy=1&amp;reg=us&amp;lt;x&amp;amp;y&amp;not;z\">x</a>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><a href=\"?a=1&lang=en&copy=1&reg=us&amp;lt;x&amp;amp;y&amp;not;z\">x</a>"}
+{"id": "review c5:6", "src": "<!doctype html><p title=\"&amp;lt;b&amp;gt;\" data-x=\"&amp;amp;\" data-y=\"&amp;#60;\" data-z=\"a&amp;quot;b\">x</p>", "opts": {}, "min": "<!doctype html><p data-x=&amp;amp; data-y=&amp;#60; data-z=a&amp;quot;b title=&amp;lt;b&amp;gt;>x"}
+{"id": "review c5:6", "src": "<!doctype html><p title=\"&amp;lt;b&amp;gt;\" data-x=\"&amp;amp;\" data-y=\"&amp;#60;\" data-z=\"a&amp;quot;b\">x</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><p data-x=&amp;amp; data-y=&amp;#60; data-z=a&amp;quot;b title=&amp;lt;b&amp;gt;>x"}
+{"id": "review c5:7", "src": "<!doctype html><p>&amp;lt; &amp;amp; &amp;#60; &amp;quot; &amp;lang=1 &amp;copy</p>", "opts": {}, "min": "<!doctype html><p>&amp;lt; &amp;amp; &amp;#60; &amp;quot; &lang=1 &amp;copy"}
+{"id": "review c5:7", "src": "<!doctype html><p>&amp;lt; &amp;amp; &amp;#60; &amp;quot; &amp;lang=1 &amp;copy</p>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><p>&amp;lt; &amp;amp; &amp;#60; &amp;quot; &lang=1 &amp;copy"}
+{"id": "review c5:8", "src": "<!doctype html><span>a</span> <td>b</td>", "opts": {}, "min": "<!doctype html><span>a</span> b"}
+{"id": "review c5:8", "src": "<!doctype html><span>a</span> <td>b</td>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><span>a</span> b"}
+{"id": "review c5:9", "src": "<!doctype html><span>a</span> <tr><td>b</td></tr> <span>c</span>", "opts": {}, "min": "<!doctype html><span>a</span> b <span>c</span>"}
+{"id": "review c5:9", "src": "<!doctype html><span>a</span> <tr><td>b</td></tr> <span>c</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><span>a</span> b <span>c</span>"}
+{"id": "review c5:10", "src": "<!doctype html><b>a</b> <caption>b</caption>", "opts": {}, "min": "<!doctype html><b>a</b> b"}
+{"id": "review c5:10", "src": "<!doctype html><b>a</b> <caption>b</caption>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><b>a</b> b"}
+{"id": "review c5:11", "src": "<!doctype html><b>a</b> <head></head> <b>b</b>", "opts": {}, "min": "<!doctype html><b>a</b> <b>b</b>"}
+{"id": "review c5:11", "src": "<!doctype html><b>a</b> <head></head> <b>b</b>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><b>a</b> <b>b</b>"}
+{"id": "review c5:12", "src": "<!doctype html><ul><li>a</li> <li>b</li></ul>", "opts": {}, "min": "<!doctype html><ul><li>a<li>b</ul>"}
+{"id": "review c5:12", "src": "<!doctype html><ul><li>a</li> <li>b</li></ul>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><ul><li>a<li>b</ul>"}
+{"id": "review c5:13", "src": "<!doctype html><p>a</p> <div hidden>b</div> c", "opts": {}, "min": "<!doctype html><p>a<div hidden>b</div> c"}
+{"id": "review c5:13", "src": "<!doctype html><p>a</p> <div hidden>b</div> c", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><p>a<div hidden>b</div> c"}
+{"id": "review c5:14", "src": "<!doctype html><div><span>a</span>\n<div style=\"display:none\">h</div>\n<span>b</span></div>", "opts": {}, "min": "<!doctype html><div><span>a</span> <div style=display:none>h</div> <span>b</span></div>"}
+{"id": "review c5:14", "src": "<!doctype html><div><span>a</span>\n<div style=\"display:none\">h</div>\n<span>b</span></div>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><div><span>a</span> <div style=display:none>h</div> <span>b</span></div>"}
+{"id": "review c5:15", "src": "<!doctype html><span>a</span> <p style=\"display:inline\">b</p> <span>c</span>", "opts": {}, "min": "<!doctype html><span>a</span> <p style=display:inline>b</p> <span>c</span>"}
+{"id": "review c5:15", "src": "<!doctype html><span>a</span> <p style=\"display:inline\">b</p> <span>c</span>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><span>a</span> <p style=display:inline>b</p> <span>c</span>"}
+{"id": "review c6:0", "src": "<!doctype html><html><head><noscript><img src=x></noscript><title>t</title></head><body class=a><p>x</p></body></html>", "opts": {}, "min": "<!doctype html><html><head><noscript><img src=x></noscript><title>t</title></head><body class=a><p>x</p></body></html>"}
+{"id": "review c6:0", "src": "<!doctype html><html><head><noscript><img src=x></noscript><title>t</title></head><body class=a><p>x</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><html><head><noscript><img src=x></noscript><title>t</title></head><body class=a><p>x</p></body></html>"}
+{"id": "review c6:1", "src": "<!doctype html><html><head><noscript><link rel=stylesheet href=a></noscript><meta name=a content=b></head><body><p>x</p></body></html>", "opts": {}, "min": "<!doctype html><noscript><link href=a rel=stylesheet></noscript><meta content=b name=a><body><p>x"}
+{"id": "review c6:1", "src": "<!doctype html><html><head><noscript><link rel=stylesheet href=a></noscript><meta name=a content=b></head><body><p>x</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><noscript><link href=a rel=stylesheet></noscript><meta content=b name=a><body><p>x"}
+{"id": "review c6:2", "src": "<!doctype html><html><head><title>t</title><noscript><iframe src=a></iframe></noscript></head><body><p>x</p></body></html>", "opts": {}, "min": "<!doctype html><title>t</title><noscript><iframe src=a></iframe></noscript></head><p>x"}
+{"id": "review c6:2", "src": "<!doctype html><html><head><title>t</title><noscript><iframe src=a></iframe></noscript></head><body><p>x</p></body></html>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><title>t</title><noscript><iframe src=a></iframe></noscript></head><p>x"}
+{"id": "review c6:3", "src": "<!doctype html><body><noscript><p>a</p> <p>b</p></noscript><p>x</p></body>", "opts": {}, "min": "<!doctype html><body><noscript><p>a<p>b</p></noscript><p>x"}
+{"id": "review c6:3", "src": "<!doctype html><body><noscript><p>a</p> <p>b</p></noscript><p>x</p></body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body><noscript><p>a<p>b</p></noscript><p>x"}
+{"id": "review c6:4", "src": "<!doctype html><body><noscript><img src=\"a&amp;b\" alt=\"x  y\"> &lt;b&gt; </noscript><p>x</p></body>", "opts": {}, "min": "<!doctype html><body><noscript><img alt=\"x  y\" src=a&b> &lt;b> </noscript><p>x"}
+{"id": "review c6:4", "src": "<!doctype html><body><noscript><img src=\"a&amp;b\" alt=\"x  y\"> &lt;b&gt; </noscript><p>x</p></body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body><noscript><img alt=\"x  y\" src=a&b> &lt;b> </noscript><p>x"}
+{"id": "review c6:5", "src": "<!doctype html><body><noscript><!-- c --><div>a</noscript><p>x</p></body>", "opts": {}, "min": "<!doctype html><body><noscript><!-- c --><div>a</noscript><p>x</p></body>"}
+{"id": "review c6:5", "src": "<!doctype html><body><noscript><!-- c --><div>a</noscript><p>x</p></body>", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><body><noscript><!-- c --><div>a</noscript><p>x</p></body>"}
+{"id": "review c6:6", "src": "<!doctype html><head><noscript><style> a { color : red } </style></noscript></head><body>x", "opts": {}, "min": "<!doctype html><noscript><style>a { color : red }</style></noscript><body>x"}
+{"id": "review c6:6", "src": "<!doctype html><head><noscript><style> a { color : red } </style></noscript></head><body>x", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><noscript><style>a{color:red}</style></noscript><body>x"}
+{"id": "review c6:7", "src": "<!doctype html><head><noscript>text</noscript><title>t</title></head><body>x", "opts": {}, "min": "<!doctype html><noscript>text</noscript><title>t</title></head>x"}
+{"id": "review c6:7", "src": "<!doctype html><head><noscript>text</noscript><title>t</title></head><body>x", "opts": {"minify_css": true, "minify_js": true}, "min": "<!doctype html><noscript>text</noscript><title>t</title></head>x"}
+{"id": "review fuzz f1:35", "src": "<!doctype html><thead x=y/ x=\"&amp;lt;\"><script>if (a) { b ( ) }\n c ( )<tt x=\"a&#10;b\" class=\"a b\" x=1 x=2><dd x=\"`\" data-x=\"a'b\">&amp<strike type=\"text/javascript\">&notin;</br><pre href=\"?a=1&amp;b=2\"><</pre><a value=\"\">&#38;</a></strike><!-- c -->b c</dd></tt><!-- c --><div />&#60;!--<nav><nav x=\"a<b\"><b title=\"a&quot;b\" x=\"a>b\">&#60;!--</b><col type=\"text/javascript\" title=\"a\nb\"><pre value=\"a b\" x=\"é\" disabled>\"&amp;</nav><td>'<!-- c --><option X=Y x=\"a>b\">&#x3c;a</option><br>  </td></nav>><th x=\"a&ampb\" /><caption open /><tbody style=\"color: red;\" title='a\"b'>&copy</tbody>a&b<u>&not;x</u></caption><video type=text>\t<optgroup />&nbsp;</optgroup><html x=y/ x=\"a<b\" type=text>&amp;lt;<option title='a\"b' value=\"a b\"> x </option></video><hr value=\"\" x=a=b x=1 x=2></th><dt>x\ny</dt></div>", "opts": {}, "min": "<!doctype html><thead x=y/ x=\"&amp;lt;\"><script>if (a) { b ( ) }\n c ( )<tt x=\"a&#10;b\" class=\"a b\" x=1 x=2><dd x=\"`\" data-x=\"a'b\">&amp<strike type=\"text/javascript\">&notin;</br><pre href=\"?a=1&amp;b=2\"><</pre><a value=\"\">&#38;</a></strike><!-- c -->b c</dd></tt><!-- c --><div />&#60;!--<nav><nav x=\"a<b\"><b title=\"a&quot;b\" x=\"a>b\">&#60;!--</b><col type=\"text/javascript\" title=\"a\nb\"><pre value=\"a b\" x=\"é\" disabled>\"&amp;</nav><td>'<!-- c --><option X=Y x=\"a>b\">&#x3c;a</option><br>  </td></nav>><th x=\"a&ampb\" /><caption open /><tbody style=\"color: red;\" title='a\"b'>&copy</tbody>a&b<u>&not;x</u></caption><video type=text>\t<optgroup />&nbsp;</optgroup><html x=y/ x=\"a<b\" type=text>&amp;lt;<option title='a\"b' value=\"a b\"> x </option></video><hr value=\"\" x=a=b x=1 x=2></th><dt>x\ny</dt></div>"}
+{"id": "review fuzz f1:37", "src": "<!doctype html><html lang=en><head><meta charset=utf-8></head>&amp;lt;\t<dt>&ampxx\ny<details><hr alt=\"\" x=\"&#34;&#39;\"></details><rp x=\"&#34;&#39;\" checked=checked>&gt;<dl type=\"text/javascript\" title=\"a\nb\" title=\"a\nb\"><strike src=a type=\"text/javascript\" data-j='{\"a\":1}'><div style=\"color: red;\" type=\"text/javascript\"> x </div>a&b<!-- c --><template>é</template></strike><noscript x=a=b><option open> </option></noscript>&amp;lt;<svg x=a=b x=\"a<b\"><caption value=\"\" value=\"a b\">'</caption><html /><rt x=\"a&ampb\" href=\"?a=1&amp;b=2\" id=x>b c<mi style=\"color: red;\" type=\"text/javascript\">\t&amp< a<table x=\"  \" disabled x=a=b><!-- c -->é<p title=\"a&quot;b\" x=\"a&ampb\">&lt;a<ruby type=text value=\"a b\">&not;x</ruby><small src=a title=\"a\nb\">&not;x</small></table> &lt;ab c<big href=\"?a=1&amp;b=2\" alt=\"\"><rt><u src=a>  </u>&#38;<!-- c --><colgroup selected x=\"a>b\" class=' a '>&#60;!--</colgroup></rt><option title='a\"b' class=' a ' title='a\"b'>&#38;<colgroup x=\"`\" data-j='{\"a\":1}' style=\"color: red;\" />&amp;&amp;amp;</option><!-- c -->&amp;<!-- c --></big></rp>", "opts": {}, "min": "<!doctype html><html lang=en><meta charset=utf-8></head>&amp;lt; <dt>&xx y<details><hr x=\"&#34;'\" alt></details><rp x=\"&#34;'\" checked=checked>><dl title=\"a\nb\" type=text/javascript><strike data-j='{\"a\":1}' src=a type=text/javascript><div style=\"color: red;\" type=text/javascript>x</div>a&b<template>é</template></strike><noscript x=\"a=b\"><option open> </noscript>&amp;lt;<svg x=\"a=b\"><caption value>'</caption><html/><rt href=\"?a=1&b=2\" id=x x=a&ampb>b c<mi style=\"color: red;\" type=text/javascript>&&lt; a<table x=\"  \" disabled>é<p title='a\"b' x=a&ampb>&lt;a<ruby value=\"a b\" type=text>¬x</ruby><small title=\"a\nb\" src=a>¬x</small></table> &lt;ab c<big href=\"?a=1&b=2\" alt><rt><u src=a> </u>&&lt;!--</rt><option class=\" a \" title='a\"b'>&&&amp;amp;</option>&</big>"}
+{"id": "review fuzz f1:121", "src": "<!doctype html><html lang=en><head><meta charset=utf-8></head><option>&amp;<section x=\"a<b\">&not;xx\ny\t</section>&notin;  <!-- c --></option>&lt;'&copy", "opts": {}, "min": "<!doctype html><html lang=en><meta charset=utf-8></head><option>&<section x=\"a<b\">¬xx\ny\t</section>∉  </option>&lt;'©"}
+{"id": "review fuzz f1:142", "src": "<!doctype html><small x=\"  \" alt=\"\"><em x=\"a&ampb\"><blockquote x=a=b><nav x=\"a&#10;b\"><div title='a\"b' checked=checked x=\"a>b\">&amp;lt;&#38;&gt;&amp<pre lang=en x=1 x=2 x=1 x=2>&amp;lt;<li>&notin;<!-- c --></pre>&amp&lt;</blockquote>><thead src=a x=\"  \"><br>&#x3c;a<fieldset x=\"&amp;lt;\">a<summary open>&amp</summary>&amp<label><</label><font x=\"a>b\">'</font></fieldset><code>&amp</code>&amp;lt;</em><center lang=en />&#60;!--<big title='a\"b'><label style=\"color: red;\" /><tfoot x=\"a&ampb\" type=text>&lt;a</tfoot>é<optgroup title=\"a&quot;b\">1<2</optgroup></label></big><option x=\"&amp;lt;\">\n<<pre alt=\"\" data-x=\"a'b\">&not;x<details><thead>&amp;lt;</thead>x\ny&#38;<section><!-- c --><label>&#60;!--</label></section><</pre><form x=\"a&ampb\" type=text x=\"a&ampb\"><math id=x type=\"text/javascript\"> x >&not;x</math>'<ruby value=\"\"></td><section x=\"a&#10;b\"><script value=\"a b\"> a < b </script><dd><summary>&lt;<dd open>\"</summary>\"<!-- c --></dd><g selected>  <table data-j='{\"a\":1}'>\n x <input value=\"a b\">é<rt>></rt></table>&lt;<li>b ca<ol data-x=\"a'b\">a</ol>&#x3c;a&notin;</li>&#x3c;a<nav><dt x=y/><colgroup X=Y x=\"&amp;lt;\" x=1 x=2>'</colgroup><!-- c --></dt>&amp;amp;<!-- c --><select><col value=\"\" data-x=\"a'b\">&#x3c;a<legend>b c\"<caption x=a=b x=\"&amp;lt;\" id=x>\n</nav></ruby>", "opts": {}, "min": "<!doctype html><small x=\"  \" alt><em x=a&ampb><blockquote x=\"a=b\"><nav x=\"a\nb\"><div title='a\"b' x=\"a>b\" checked=checked>&amp;lt;&>&<pre lang=en x=1>&amp;lt;<li>∉</pre>&&lt;</blockquote>><br>&lt;a<fieldset x=&amp;lt;>a<summary open>&</summary>&<label>&lt;</label><font x=\"a>b\">'</font></fieldset><code>&</code>&amp;lt;</em><center lang=en>&lt;!--<big title='a\"b'><label style=\"color: red;\">&lt;aé<optgroup title='a\"b'>1&lt;2</label></big><option x=&amp;lt;>\n&lt;<pre data-x=\"a'b\" alt>¬x<details>&amp;lt;x\ny&<section><label>&lt;!--</label></section>&lt;</pre><form type=text x=a&ampb><math id=x type=text/javascript> x >¬x</math>'<ruby value><section x=\"a\nb\"><script value=\"a b\">a < b</script><dd><summary>&lt;<dd open>\"</summary>\"</dd><g selected>  <table data-j='{\"a\":1}'>\n x <input value=\"a b\">é<rt>></table>&lt;<li>b ca<ol data-x=\"a'b\">a</ol>&lt;a∉</li>&lt;a<nav><dt x=y/>'</dt>&amp;amp;<select>&lt;a<legend>b c\"\n</nav>"}
+{"id": "review fuzz f2:66", "src": "<!doctype html>&amp;lt;<x-el href=\"?a=1&amp;b=2\" style=\"color: red;\" id=x /><&amp;amp;<body><hr id=x>< a<figure alt=\"\" type=\"text/javascript\" data-x=\"a'b\"><img x=\"a&ampb\">éx\ny\t&copy</figure>&amp;amp;&amp;amp;</body><template><a></body><colgroup open value=\"a b\" />1<2</colgroup>b c<caption type=text><pre value=\"\">&amp;lt;</pre>&#38;</template>1<2</x-el><!-- c --><tr x=\"  \" open><address style=\"color: red;\" x=\"&amp;lt;\"><img class=' a '>\"</address></tr><text href=\"?a=1&amp;b=2\"><ruby x=\"  \"><!-- c --><hr checked=checked>1<2<details x=\"a&#10;b\" X=Y alt=\"\"><html disabled><optgroup title=\"a\nb\" id=x id=x><</optgroup><option x=\"&#34;&#39;\">&ampx<head class=\"a b\" x=\"`\" href=\"?a=1&amp;b=2\">'</html>><section>&not;x<div>&amp;lt;</div><b title=\"a\nb\">&gt;</b>x\ny<blockquote class=\"a b\">\"</blockquote></section><p selected>a<i> </i>&nbsp;<table x=\"&#34;&#39;\">></table></p><menu lang=en><li style=\"color: red;\">\"<!-- c --></menu></details></ruby>&lt;&#38;</text>", "opts": {}, "min": "<!doctype html>&amp;lt;<x-el href=\"?a=1&amp;b=2\" style=\"color: red;\" id=x /><&amp;amp;<body><hr id=x>< a<figure alt=\"\" type=\"text/javascript\" data-x=\"a'b\"><img x=\"a&ampb\">éx\ny\t&copy</figure>&amp;amp;&amp;amp;</body><template><a></body><colgroup open value=\"a b\" />1<2</colgroup>b c<caption type=text><pre value=\"\">&amp;lt;</pre>&#38;</template>1<2</x-el><!-- c --><tr x=\"  \" open><address style=\"color: red;\" x=\"&amp;lt;\"><img class=' a '>\"</address></tr><text href=\"?a=1&amp;b=2\"><ruby x=\"  \"><!-- c --><hr checked=checked>1<2<details x=\"a&#10;b\" X=Y alt=\"\"><html disabled><optgroup title=\"a\nb\" id=x id=x><</optgroup><option x=\"&#34;&#39;\">&ampx<head class=\"a b\" x=\"`\" href=\"?a=1&amp;b=2\">'</html>><section>&not;x<div>&amp;lt;</div><b title=\"a\nb\">&gt;</b>x\ny<blockquote class=\"a b\">\"</blockquote></section><p selected>a<i> </i>&nbsp;<table x=\"&#34;&#39;\">></table></p><menu lang=en><li style=\"color: red;\">\"<!-- c --></menu></details></ruby>&lt;&#38;</text>"}
+{"id": "review fuzz f2:91", "src": "<!doctype html><summary>&gt; x <li>< a<ol><source><menu x=\"a&ampb\"><dl /><body disabled selected>&#x3c;a<button data-x=\"a'b\">&ampx<hr>&#x3c;a</dl>&copy<option style=\"color: red;\" type=\"text/javascript\"><fieldset type=text>'</fieldset><mi x=\"a&#10;b\" x=\"é\" X=Y>\"</mi>a<rp x=\"a&ampb\" id=x x=\"  \">&#38;</option><span data-x=\"a'b\"><svg>\t</svg><fieldset x=\"a<b\">x\ny&copy&amp;</span><label selected x=\"`\" x=1 x=2><strong>&amp;lt;</strong>  <html X=Y>&#38;</html><!-- c --></label></menu>&gt;&not;x<</li>x\ny<text title='a\"b' X=Y x=\"  \"><!-- c --></text>&amp;amp;", "opts": {}, "min": "<!doctype html><summary>&gt; x <li>< a<ol><source><menu x=\"a&ampb\"><dl /><body disabled selected>&#x3c;a<button data-x=\"a'b\">&ampx<hr>&#x3c;a</dl>&copy<option style=\"color: red;\" type=\"text/javascript\"><fieldset type=text>'</fieldset><mi x=\"a&#10;b\" x=\"é\" X=Y>\"</mi>a<rp x=\"a&ampb\" id=x x=\"  \">&#38;</option><span data-x=\"a'b\"><svg>\t</svg><fieldset x=\"a<b\">x\ny&copy&amp;</span><label selected x=\"`\" x=1 x=2><strong>&amp;lt;</strong>  <html X=Y>&#38;</html><!-- c --></label></menu>&gt;&not;x<</li>x\ny<text title='a\"b' X=Y x=\"  \"><!-- c --></text>&amp;amp;"}
+{"id": "review fuzz f2:116", "src": "<!doctype html><html lang=en><head><meta charset=utf-8></head><table data-j='{\"a\":1}' src=a title='a\"b'><section x=a=b><input>1<2<!-- c --><noscript><style x=\"`\" lang=en alt=\"\"></style>&ampx</noscript></table><optgroup open><!-- c --><s><x-el data-x=\"a'b\" type=text>1<2<noscript>&not;x</svg><g>&#38;</g><th>&not;x</th><li value=\"a b\"> x </noscript></body>é<nav>é</nav>&lt;a<script>if (a) { b ( ) }\n c ( )</select><strike lang=en colspan=2>\t</strike></s>&lt;&amp;amp;", "opts": {}, "min": "<!doctype html><html lang=en><head><meta charset=utf-8></head><table data-j='{\"a\":1}' src=a title='a\"b'><section x=a=b><input>1<2<!-- c --><noscript><style x=\"`\" lang=en alt=\"\"></style>&ampx</noscript></table><optgroup open><!-- c --><s><x-el data-x=\"a'b\" type=text>1<2<noscript>&not;x</svg><g>&#38;</g><th>&not;x</th><li value=\"a b\"> x </noscript></body>é<nav>é</nav>&lt;a<script>if (a) { b ( ) }\n c ( )</select><strike lang=en colspan=2>\t</strike></s>&lt;&amp;amp;"}
+{"id": "review fuzz f2:140", "src": "<!doctype html><html lang=en><head><meta charset=utf-8></head><main alt=\"\" type=text type=\"text/javascript\" />&amp;lt;<tfoot class=' a ' X=Y /><noscript value=\"\"> x <optgroup x=\"`\" />&lt;a&#38;</br></optgroup><math>a&b</math><text><!-- c -->x\ny&lt;&amp;</text></tfoot><small x=\"a>b\" x=\"a>b\"><!-- c --><dl data-x=\"a'b\" disabled disabled><strong><s>&ampx</s></strong>&gt;</dl><tfoot src=a id=x x=\"`\">x\ny</tfoot><mi>&lt;<li x=\"a&#10;b\" title='a\"b'>a&b&copy<hr type=\"text/javascript\" title=\"a&quot;b\" x=\"a&#10;b\"><math selected />&ampx<tbody>  éa<img x=\"a<b\"></mi><u><dd x=\"a&ampb\"><math>&nbsp;</math><fieldset alt=\"\">&copy</fieldset></dd><script checked=checked type=text>x = '<!--' <!-- c -->&amp;amp;<!-- c --></u></small>&amp;amp;&#x3c;a</main>&#60;!--&lt;", "opts": {}, "min": "<!doctype html><html lang=en><meta charset=utf-8></head><main alt type=text>&amp;lt;<noscript value> x <optgroup x=\"`\">&lt;a&<br></optgroup><math>a&b</math><text>x y&lt;&</text><small x=\"a>b\"><dl data-x=\"a'b\" disabled><strong><s>&x</s></strong>></dl>x y<mi>&lt;<li title='a\"b' x=\"a\nb\">a&b©<hr title='a\"b' x=\"a\nb\" type=text/javascript><math selected />&x éa<img x=\"a<b\"><u><dd x=a&ampb><math> </math><fieldset alt>©</fieldset></dd><script checked=checked type=text>x = '<!--' <!-- c -->&amp;amp;<!-- c --></u></small>&amp;amp;&#x3c;a</main>&#60;!--&lt;"}
+{"id": "verification art", "src": "<p>Inline: <a>x</a> <a>y</a>, <span>a</span>\n       <span>b</span>, <label>l1</label> <label>l2</label>, <button>b1</button> <button>b2</button>, <img alt=i1> <img alt=i2>, <input> <input>.</p>", "opts": {}, "min": "<p>Inline: <a>x</a> <a>y</a>, <span>a</span> <span>b</span>, <label>l1</label> <label>l2</label>, <button>b1</button> <button>b2</button>, <img alt=i1> <img alt=i2>, <input> <input>."}
+{"id": "verification art", "src": "<p>Comment between words: one<!-- c -->two, three <!-- c --> four, five<!-- c --> six.</p>", "opts": {}, "min": "<p>Comment between words: onetwo, three  four, five six."}
+{"id": "verification art", "src": "<p>Script between words: one <script>1</script> two<style></style> three</p>", "opts": {}, "min": "<p>Script between words: one <script>1</script> two<style></style> three"}
+{"id": "verification art", "src": "<div><p>x</p> <!-- c --> <span>y</span></div>", "opts": {}, "min": "<div><p>x</p><span>y</span></div>"}
+{"id": "verification art", "src": "<ul class=\"tags\">\n  <li><a href=\"/t/a\">#a</a></li>\n  <li><a href=\"/t/b\">#b</a></li>\n</ul>", "opts": {}, "min": "<ul class=tags><li><a href=/t/a>#a</a><li><a href=/t/b>#b</a></ul>"}
+{"id": "verification attr", "src": "<p 1 x=2 = y>t</p>", "opts": {}, "min": "<p 1 x=2 = y>t</p>"}
+{"id": "verification attr", "src": "<p a x=\"2\" = y>t</p>", "opts": {}, "min": "<p a x=\"2\" = y>t</p>"}
+{"id": "verification attr", "src": "<p - = y>t</p>", "opts": {}, "min": "<p -=y>t"}
+{"id": "verification attr", "src": "<a href=\"/x\" = >t</a>", "opts": {}, "min": "<a href=\"/x\" = >t</a>"}
+{"id": "verification attr", "src": "<a href=\"/x\" =>t</a>", "opts": {}, "min": "<a href=\"/x\" =>t</a>"}
+{"id": "verification attr", "src": "<p data-a data-b=\"1\" = >t</p>", "opts": {}, "min": "<p data-a data-b=\"1\" = >t</p>"}
+{"id": "verification attr", "src": "<pre><svg><text x=0 y=20>a    b</text></svg></pre>", "opts": {}, "min": "<pre><svg><text x=0 y=20>a    b</text></svg></pre>"}
+{"id": "verification attr", "src": "<pre><svg>\n  <title>t</title>\n</svg></pre>", "opts": {}, "min": "<pre><svg>\n  <title>t</title>\n</svg></pre>"}
+{"id": "verification attr", "src": "<pre><math><mi> a  b </mi></math></pre>", "opts": {}, "min": "<pre><math><mi> a  b </mi></math></pre>"}
+{"id": "verification attr", "src": "<div><p>x</div>", "opts": {}, "min": "<div><p>x</div>"}
+{"id": "verification doc", "src": "<div><span>a</div>b", "opts": {}, "min": "<div><span>a</div>b"}
+{"id": "verification doc", "src": "</p>", "opts": {}, "min": ""}
+{"id": "verification doc", "src": "</br>", "opts": {}, "min": "<br>"}
+{"id": "verification doc", "src": "1 <2 and 3>", "opts": {}, "min": "1 &lt;2 and 3>"}
+{"id": "verification doc", "src": "<my_tag>x</my_tag>", "opts": {}, "min": "<my_tag>x</my_tag>"}
+{"id": "verification doc", "src": "<xmp>  <b> a </b>  </xmp>", "opts": {}, "min": "<xmp>  <b> a </b>  </xmp>"}
+{"id": "verification doc", "src": "<listing>\n  a   b  </listing>", "opts": {}, "min": "<listing>\n  a   b  </listing>"}
+{"id": "verification doc", "src": "<iframe>  <b> </iframe>", "opts": {}, "min": "<iframe>  <b> </iframe>"}
+{"id": "verification doc", "src": "<noembed> <b>  x </noembed>", "opts": {}, "min": "<noembed> <b>  x </noembed>"}
+{"id": "verification doc", "src": "<noframes> <b>  x </noframes>", "opts": {}, "min": "<noframes> <b>  x </noframes>"}
+{"id": "verification doc", "src": "<script>a = 1</scripts>; b = 2</script>", "opts": {}, "min": "<script>a = 1</scripts>; b = 2</script>"}
+{"id": "verification doc", "src": "<style>a{}</styled>b{}</style>", "opts": {}, "min": "<style>a{}</styled>b{}</style>"}
+{"id": "verification doc", "src": "<script type=\" TEXT/JavaScript \">let  x = 1</script>", "opts": {}, "min": "<script>let  x = 1</script>"}
+{"id": "verification doc", "src": "<script type=\"\">let  x = 1</script>", "opts": {}, "min": "<script>let  x = 1</script>"}
+{"id": "verification doc", "src": "<script language=\"vbscript\">let  x = 1</script>", "opts": {}, "min": "<script language=vbscript>let  x = 1</script>"}
+{"id": "verification doc", "src": "<script type=\"text/javascript\" language=\"vbscript\">let  x = 1</script>", "opts": {}, "min": "<script language=vbscript type=text/javascript>let  x = 1</script>"}
+{"id": "verification doc", "src": "<script type=\"text/x-template\"> <b>  x </b> </script>", "opts": {}, "min": "<script type=text/x-template> <b>  x </b> </script>"}
+{"id": "verification doc", "src": "<svg><foreignObject><p>  a  <b> b </b></p></foreignObject><desc> d  <b>x</b> </desc></svg>", "opts": {}, "min": "<svg><foreignobject><p>a <b> b </b></p></foreignobject><desc> d <b>x</b> </desc></svg>"}
+{"id": "verification doc", "src": "<math><mi/>x</math>", "opts": {}, "min": "<math><mi/>x</math>"}
+{"id": "verification doc", "src": "<math><mi>a<b>b</b></mi></math>", "opts": {}, "min": "<math><mi>a<b>b</b></mi></math>"}
+{"id": "verification doc", "src": "<svg><g><g></g>a</g></svg>", "opts": {}, "min": "<svg><g><g></g>a</g></svg>"}
+{"id": "verification doc", "src": "<svg><p>x</p></svg>", "opts": {}, "min": "<svg><p>x"}
+{"id": "verification doc", "src": "<svg><script>let  a = 1</script><style>a { b : c }</style></svg>", "opts": {}, "min": "<svg><script>let  a = 1</script><style>a { b : c }</style></svg>"}
+{"id": "verification doc", "src": "<p id=a id=b>x", "opts": {}, "min": "<p id=a>x"}
+{"id": "verification doc", "src": "<head><title>t</title>text<meta charset=utf-8></head>", "opts": {}, "min": "<title>t</title>text<meta charset=utf-8>"}
+{"id": "verification doc", "src": "<!DOCTYPE><p>a", "opts": {}, "min": "<!DOCTYPE><p>a"}
+{"id": "verification doc", "src": "<!DOCTYPE foo><p>a", "opts": {}, "min": "<!DOCTYPE foo><p>a"}
+{"id": "verification doc", "src": "<p>a\r\nb</p><pre>a\rb</pre>", "opts": {}, "min": "<p>a b<pre>a\nb</pre>"}
+{"id": "verification doc", "src": "<div><a>x</a> <a>y</a></div>", "opts": {}, "min": "<div><a>x</a> <a>y</a></div>"}
+{"id": "verification doc", "src": "<div> <!-- c --> <a>x</a></div>", "opts": {}, "min": "<div><a>x</a></div>"}
+{"id": "verification doc", "src": "<p>a <script></script> b</p>", "opts": {}, "min": "<p>a <script></script> b"}
+{"id": "verification doc", "src": "<div><label>a</label> <output>b</output> <slot>c</slot> <picture>d</picture> <map>e</map></div>", "opts": {}, "min": "<div><label>a</label> <output>b</output> <slot>c</slot> <picture>d</picture> <map>e</map></div>"}
+{"id": "verification doc", "src": "<svg><text><textPath>  a  </textPath></text></svg>", "opts": {}, "min": "<svg><text><textpath> a </textpath></text></svg>"}
+{"id": "verification doc", "src": "<p>a\fb</p>", "opts": {}, "min": "<p>a\fb"}
+{"id": "verification doc", "src": "<my-el><p>a</p></my-el>", "opts": {}, "min": "<my-el><p>a</p></my-el>"}
+{"id": "verification doc", "src": "<span><p>a</p></span>", "opts": {}, "min": "<span><p>a</p></span>"}
+{"id": "verification doc", "src": "<svg><foreignObject><p>a</p></foreignObject></svg>", "opts": {}, "min": "<svg><foreignobject><p>a</p></foreignobject></svg>"}
+{"id": "verification doc", "src": "<div><li>a</li></div>", "opts": {}, "min": "<div><li>a</div>"}
+{"id": "verification doc", "src": "<td><dd>a</dd><dt>b</dt></td>", "opts": {}, "min": "<td><dd>a</dd><dt>b</dt></td>"}
+{"id": "verification doc", "src": "<iframe sandbox=\"\" srcdoc=\"\" src=\"\"></iframe>", "opts": {}, "min": "<iframe sandbox src srcdoc></iframe>"}
+{"id": "verification doc", "src": "<input value=\"\"><progress value=\"\"></progress>", "opts": {}, "min": "<input value><progress value></progress>"}
+{"id": "verification doc", "src": "<a lang=\"\" title=\"\" target=\"\">x</a><form target=\"\"><input pattern=\"\" form=\"\" formaction=\"\"></form>", "opts": {}, "min": "<a lang target title>x</a><form target><input form formaction pattern></form>"}
+{"id": "verification doc", "src": "<iframe frameborder=\"\"></iframe><video preload=\"\"></video><source type=\"\"><time datetime=\"\"></time><track kind=\"\"><p autocapitalize=\"\">x</p>", "opts": {}, "min": "<iframe frameborder></iframe><video preload></video><source type><time datetime></time><track kind><p autocapitalize>x"}
+{"id": "verification doc", "src": "<button formenctype=\"application/x-www-form-urlencoded\" formtarget=\"_self\">x</button><img referrerpolicy=\"strict-origin-when-cross-origin\"><a target=\"_self\">y</a>", "opts": {}, "min": "<button formenctype=application/x-www-form-urlencoded formtarget=_self>x</button><img referrerpolicy=strict-origin-when-cross-origin><a target=_self>y</a>"}
+{"id": "verification doc", "src": "<p hidden=\"until-found\">a</p><img crossorigin=\"use-credentials\" src=x><input capture=\"user\"><p hidden=\"hidden\">b</p><img crossorigin=\"anonymous\" src=y><p hidden=\"[[x]]\">c</p>", "opts": {}, "min": "<p hidden=until-found>a</p><img crossorigin=use-credentials src=x><input capture=user><p hidden>b</p><img crossorigin src=y><p hidden=[[x]]>c"}
+{"id": "verification doc", "src": "<button type=\" reset \">x</button>", "opts": {}, "min": "<button type=\" reset \">x</button>"}
+{"id": "verification doc", "src": "<form><div>a</form>b</div>", "opts": {}, "min": "<form><div>a</form>b</div>"}
+{"id": "verification doc", "src": "<h1>a</h2>b", "opts": {}, "min": "<h1>a</h2>b"}
+{"id": "verification doc", "src": "<html><body>a<html lang=fa>b", "opts": {}, "min": "<html><body>a<html lang=fa>b"}
+{"id": "verification doc", "src": "<body>a<body class=x>b", "opts": {}, "min": "<body>a<body class=x>b"}
+{"id": "verification doc", "src": "<table><td>a</tbody>b</table>", "opts": {}, "min": "<table><td>a</tbody>b</table>"}
+{"id": "verification doc", "src": "<svg><font color=red>x</font></svg>", "opts": {}, "min": "<svg><font color=red>x</font></svg>"}
+{"id": "verification doc", "src": "<body><p>a</p></body> x", "opts": {}, "min": "<body><p>a</p></body> x"}
+{"id": "verification doc", "src": "<html><body><p>a</p></body></html><p>b</p>", "opts": {}, "min": "<html><body><p>a</p></body></html><p>b</p>"}
+{"id": "verification doc", "src": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x", "opts": {}, "min": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x"}
+{"id": "verification ent", "src": "<p>a&#x80;b</p>", "opts": {}, "min": "<p>a€b"}
+{"id": "verification ent", "src": "<p>a&#146;b</p>", "opts": {}, "min": "<p>a’b"}
+{"id": "verification ent", "src": "<p>a&#0;b</p>", "opts": {}, "min": "<p>a�b"}
+{"id": "verification ent", "src": "<p title=\"&#x80;\">x</p>", "opts": {}, "min": "<p title=€>x"}
+{"id": "verification ent", "src": "<p>a&#13;b</p>", "opts": {}, "min": "<p>a b"}
+{"id": "verification ent", "src": "<pre>a&#13;b</pre>", "opts": {}, "min": "<pre>a&#13;b</pre>"}
+{"id": "verification ent", "src": "<p>a&#13;</p>", "opts": {}, "min": "<p>a"}
+{"id": "verification ent", "src": "<textarea>&#13;x</textarea>", "opts": {}, "min": "<textarea>&#13;x</textarea>"}
+{"id": "verification ent", "src": "<p class=\"\">x</p>", "opts": {}, "min": "<p class>x"}
+{"id": "verification ent", "src": "<p>a&#1;b</p>", "opts": {}, "min": "<p>a\u0001b"}
+{"id": "verification ent", "src": "<p>&#x9F;</p>", "opts": {}, "min": "<p>Ÿ"}
+{"id": "verification html", "src": "<b>a</b><span> </span><b>b</b>", "opts": {}, "min": "<b>a</b><span> </span><b>b</b>"}
+{"id": "verification html", "src": "<a title=\"a=b\">x</a>", "opts": {}, "min": "<a title=\"a=b\">x</a>"}
+{"id": "verification html", "src": "<p>&amp;copy &amp;notit; &amp;lt &amp;amp</p>", "opts": {}, "min": "<p>&amp;copy &amp;notit; &amp;lt &amp;amp"}
+{"id": "verification html", "src": "<a href=\"?x=1&amp;copy;=2&amp;copy=3\">x</a>", "opts": {}, "min": "<a href=\"?x=1&amp;copy;=2&copy=3\">x</a>"}
+{"id": "verification html", "src": "<style>div :first-child{color:red}</style><div><p>a</p></div>", "opts": {}, "min": "<style>div :first-child{color:red}</style><div><p>a</div>"}
+{"id": "verification html", "src": "<style>@media screen and (max-width: 600px){a{color:red}}</style>", "opts": {}, "min": "<style>@media screen and (max-width: 600px){a{color:red}}</style>"}
+{"id": "verification html", "src": "<style>#aabbcc{color:#AABBCC}a[href=\"#aabbcc\"]{color:#aabbcc}</style><p id=aabbcc>x</p>", "opts": {}, "min": "<style>#aabbcc{color:#AABBCC}a[href=\"#aabbcc\"]{color:#aabbcc}</style><p id=aabbcc>x"}
+{"id": "verification html", "src": "<style>p{width:calc(1px + 2px);margin:-0.5em 0.50em}</style>", "opts": {}, "min": "<style>p{width:calc(1px + 2px);margin:-0.5em 0.50em}</style>"}
+{"id": "verification html", "src": "<style>@font-face{font-family:x;src:url(x.woff2) format(\"woff2\");unicode-range:U+0025-00FF, u+4??, U+1e3-1e5}</style>", "opts": {}, "min": "<style>@font-face{font-family:x;src:url(x.woff2) format(\"woff2\");unicode-range:U+0025-00FF, u+4??, U+1e3-1e5}</style>"}
+{"id": "verification html", "src": "<style>a{grid-template-areas:\"a b\" \"c d\";content:\"\\201C  \"}</style>", "opts": {}, "min": "<style>a{grid-template-areas:\"a b\" \"c d\";content:\"\\201C  \"}</style>"}
+{"id": "verification html", "src": "<style>a::before{content:\"a\" attr( title ) \"b\"}</style>", "opts": {}, "min": "<style>a::before{content:\"a\" attr( title ) \"b\"}</style>"}
+{"id": "verification html", "src": "<style>.a .b{color:red}.a  >  .b{color:blue}.a~.b, .a + .b{x:y}</style>", "opts": {}, "min": "<style>.a .b{color:red}.a  >  .b{color:blue}.a~.b, .a + .b{x:y}</style>"}
+{"id": "verification html", "src": "<style>a{background:url( x.png ) , url( \"y z.png\" )}</style>", "opts": {}, "min": "<style>a{background:url( x.png ) , url( \"y z.png\" )}</style>"}
+{"id": "verification html", "src": "<style>a{color:red !important;margin:0 0 0 0}</style>", "opts": {}, "min": "<style>a{color:red !important;margin:0 0 0 0}</style>"}
+{"id": "verification html", "src": "<style>@import url(x.css) screen;a{b:c}</style>", "opts": {}, "min": "<style>@import url(x.css) screen;a{b:c}</style>"}
+{"id": "verification html", "src": "<style>a{transition:opacity 0.30s,transform 0s}</style>", "opts": {}, "min": "<style>a{transition:opacity 0.30s,transform 0s}</style>"}
+{"id": "verification html", "src": "<style>a{font:12px/1.5 \"Helvetica Neue\",Arial}</style>", "opts": {}, "min": "<style>a{font:12px/1.5 \"Helvetica Neue\",Arial}</style>"}
+{"id": "verification html", "src": "<style>:is( .a , .b ) > :not( .c ){x:y}</style>", "opts": {}, "min": "<style>:is( .a , .b ) > :not( .c ){x:y}</style>"}
+{"id": "verification html", "src": "<style>a{margin:1e3px 1E3px .5e-1px}</style>", "opts": {}, "min": "<style>a{margin:1e3px 1E3px .5e-1px}</style>"}
+{"id": "verification html", "src": "<style>a{color:rgb(0 0 0 / 0.5);inset:0px}</style>", "opts": {}, "min": "<style>a{color:rgb(0 0 0 / 0.5);inset:0px}</style>"}
+{"id": "verification html", "src": "<style>@layer base, components;@container (min-width: 400px){a{b:c}}</style>", "opts": {}, "min": "<style>@layer base, components;@container (min-width: 400px){a{b:c}}</style>"}
+{"id": "verification html", "src": "<style>a{--x: { a: b };--y:;--z:  0.50  }</style>", "opts": {}, "min": "<style>a{--x: { a: b };--y:;--z:  0.50  }</style>"}
+{"id": "verification html", "src": "<style>a{b:c}</style><style></style>", "opts": {}, "min": "<style>a{b:c}</style><style></style>"}
+{"id": "verification html", "src": "<style>html{color:red}</style><!--[if lt IE 9]><script src=x.js></script><![endif]-->", "opts": {}, "min": "<style>html{color:red}</style>"}
+{"id": "verification html", "src": "<select><option> a  b </option><option value=\" x \">y</option></select>", "opts": {}, "min": "<select><option>a b<option value=\" x \">y</select>"}
+{"id": "verification html", "src": "<p>a<br> b <br>c</p>", "opts": {}, "min": "<p>a<br> b <br>c"}
+{"id": "verification html", "src": "<noscript><p>  no  js  </p></noscript>", "opts": {}, "min": "<noscript><p>no js</p></noscript>"}
+{"id": "verification html", "src": "<head><noscript><link rel=stylesheet href=x.css></noscript></head><body>x", "opts": {}, "min": "<noscript><link href=x.css rel=stylesheet></noscript><body>x"}
+{"id": "verification html", "src": "<div>  <span>a</span>  </div>", "opts": {}, "min": "<div><span>a</span></div>"}
+{"id": "verification html", "src": "<p>text <a href=x>link</a><img src=y alt=\"\"> more</p>", "opts": {}, "min": "<p>text <a href=x>link</a><img alt src=y> more"}
+{"id": "verification html", "src": "<table> <caption> c </caption> <tr> <td> x </td> </tr> </table>", "opts": {}, "min": "<table><caption>c</caption><tr><td>x</table>"}
+{"id": "verification html", "src": "<dl><dt>a<dd>b</dl>", "opts": {}, "min": "<dl><dt>a<dd>b</dl>"}
+{"id": "verification html", "src": "<video><source src=a type=video/mp4> fallback </video>", "opts": {}, "min": "<video><source src=a type=video/mp4> fallback</video>"}
+{"id": "verification html", "src": "<input type=text value=x>", "opts": {}, "min": "<input type=text value=x>"}
+{"id": "verification html", "src": "<input type=\"TEXT\">", "opts": {}, "min": "<input type=TEXT>"}
+{"id": "verification html", "src": "<script type=\"text/javascript\">var a = 1</script>", "opts": {}, "min": "<script>var a = 1</script>"}
+{"id": "verification html", "src": "<script type=\" module \">let x = 1\nexport {}</script>", "opts": {}, "min": "<script type=\" module \">let x = 1\nexport {}</script>"}
+{"id": "verification html", "src": "<script type=\"importmap\">{ \"imports\": { \"a\": \"./a.js\" } }</script>", "opts": {}, "min": "<script type=importmap>{ \"imports\": { \"a\": \"./a.js\" } }</script>"}
+{"id": "verification html", "src": "<script type=\"speculationrules\">{ \"prerender\": [ ] }</script>", "opts": {}, "min": "<script type=speculationrules>{ \"prerender\": [ ] }</script>"}
+{"id": "verification html", "src": "<script>let x = 1 // </script >\n</script>", "opts": {}, "min": "<script>let x = 1 //</script>"}
+{"id": "verification html", "src": "<a href=\" /x \">x</a>", "opts": {}, "min": "<a href=\" /x \">x</a>"}
+{"id": "verification html", "src": "<img srcset=\"a.png 1x,  b.png 2x\" sizes=\" 100vw \">", "opts": {}, "min": "<img sizes=\" 100vw \" srcset=\"a.png 1x,  b.png 2x\">"}
+{"id": "verification html", "src": "<meta http-equiv=\"refresh\" content=\"5; url=/x\">", "opts": {}, "min": "<meta content=\"5; url=/x\" http-equiv=refresh>"}
+{"id": "verification html", "src": "<div class=\"  a   b  \">x</div>", "opts": {}, "min": "<div class=\"  a   b  \">x</div>"}
+{"id": "verification html", "src": "<div id=\" a \">x</div>", "opts": {}, "min": "<div id=\" a \">x</div>"}
+{"id": "verification html", "src": "<p>x</p>\n\n<p>y</p>", "opts": {}, "min": "<p>x<p>y"}
+{"id": "verification html", "src": "<ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp>字<rt>ji</rt></ruby>", "opts": {}, "min": "<ruby>漢<rp>(<rt>kan<rp>)</rp>字<rt>ji</ruby>"}
+{"id": "verification html", "src": "<bdi>ابجد</bdi> <bdo dir=rtl>abc</bdo>", "opts": {}, "min": "<bdi>ابجد</bdi> <bdo dir=rtl>abc</bdo>"}
+{"id": "verification html", "src": "<p>a<wbr>b <wbr> c</p>", "opts": {}, "min": "<p>a<wbr>b <wbr> c"}
+{"id": "verification html", "src": "<abbr title=\"  x  \">y</abbr>", "opts": {}, "min": "<abbr title=\"  x  \">y</abbr>"}
+{"id": "verification html", "src": "<svg><text x=0 y=10>a <tspan>b</tspan></text><a href=#x><text>link</text></a></svg>", "opts": {}, "min": "<svg><text x=0 y=10>a <tspan>b</tspan></text><a href=#x><text>link</text></a></svg>"}
+{"id": "verification html", "src": "<svg viewBox=\"0 0 10 10\"><style>circle{fill:red}</style><circle r=5 /></svg>", "opts": {}, "min": "<svg viewbox=\"0 0 10 10\"><style>circle{fill:red}</style><circle r=5 /></svg>"}
+{"id": "verification html", "src": "<math><mrow><mi>a</mi> <mo>+</mo> <mi>b</mi></mrow></math>", "opts": {}, "min": "<math><mrow><mi>a</mi> <mo>+</mo> <mi>b</mi></mrow></math>"}
+{"id": "verification ignored", "src": "<div><tr>b</div><p>c", "opts": {}, "min": "<div>b</div><p>c"}
+{"id": "verification ignored", "src": "<div><caption>b</div><p>c", "opts": {}, "min": "<div>b</div><p>c"}
+{"id": "verification ignored", "src": "<div><th>b</div><p>c", "opts": {}, "min": "<div>b</div><p>c"}
+{"id": "verification ignored", "src": "<div><tbody>b</div><p>c", "opts": {}, "min": "<div>b</div><p>c"}
+{"id": "verification ignored", "src": "<section><col>b</section><p>c", "opts": {}, "min": "<section>b</section><p>c"}
+{"id": "verification ignored", "src": "<tr><td>a</td><td>b</td></tr>\n<tr><td>c</td></tr>", "opts": {}, "min": "<tr><td>a</td><td>b</td></tr>\n<tr><td>c</td></tr>"}
+{"id": "verification misc", "src": "x</p>", "opts": {}, "min": "x<p>"}
+{"id": "verification misc", "src": "<title>t</title></p><p>y", "opts": {}, "min": "<title>t</title><p>y"}
+{"id": "verification misc", "src": "<!doctype html></p><p>a", "opts": {}, "min": "<!doctype html><p>a"}
+{"id": "verification misc", "src": "<!doctype html><html></p><body>a", "opts": {}, "min": "<!doctype html><body>a"}
+{"id": "verification misc", "src": "<p>a <b", "opts": {}, "min": "<p>a"}
+{"id": "verification misc", "src": "<p>a <b class=\"x", "opts": {}, "min": "<p>a"}
+{"id": "verification misc", "src": "<div>a</div><p", "opts": {}, "min": "<div>a</div>"}
+{"id": "verification misc", "src": "<p>a</p><!-- unterminated", "opts": {}, "min": "<p>a"}
+{"id": "verification misc", "src": "<p>a &am", "opts": {}, "min": "<p>a &am"}
+{"id": "verification misc", "src": "<script>let  x = 1", "opts": {}, "min": "<script>let  x = 1"}
+{"id": "verification misc", "src": "<style>a { b : c }", "opts": {}, "min": "<style>a { b : c }"}
+{"id": "verification misc", "src": "<textarea>  a  ", "opts": {}, "min": "<textarea>  a  "}
+{"id": "verification misc", "src": "<p title=\"a", "opts": {}, "min": ""}
+{"id": "verification misc", "src": "<p>a</p></div></body></html>x", "opts": {}, "min": "<p>a</p>x"}
+{"id": "verification misc", "src": "<b>x</b></i>y", "opts": {}, "min": "<b>x</b>y"}
+{"id": "verification misc", "src": "<p>a</p></p>b", "opts": {}, "min": "<p>a<p></p>b"}
+{"id": "verification quirks", "src": "<!DOCTYPE foo><p>a</p><table><tr><td>x</td></tr></table>", "opts": {}, "min": "<!DOCTYPE foo><p>a</p><table><tr><td>x</table>"}
+{"id": "verification quirks", "src": "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\"><p>a</p><table><tr><td>x</td></tr></table>", "opts": {}, "min": "<!doctype html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\"><p>a</p><table><tr><td>x</table>"}
+{"id": "verification quirks", "src": "<html><body><p>a</p><table><tr><td>x</td></tr></table></body></html>", "opts": {}, "min": "<body><p>a</p><table><tr><td>x</table>"}
+{"id": "verification quirks", "src": "<div><p>a</p><table><tr><td>x</td></tr></table></div>", "opts": {}, "min": "<div><p>a</p><table><tr><td>x</table></div>"}
+{"id": "verification f137", "src": "<main><p>a</body>b</p><pre>y</pre></main>", "opts": {}, "min": "<main><p>ab<pre>y</pre></main>"}
+{"id": "verification f137", "src": "<main><ul><li>x<td> </ul></main><pre>y</pre>", "opts": {}, "min": "<main><ul><li>x</ul></main><pre>y</pre>"}
+{"id": "verification f137", "src": "<div><ul><li>Two<li>Three\n     <td> </ul>\n    </div>\n  </div>\n<pre>y</pre>", "opts": {}, "min": "<div><ul><li>Two<li>Three</ul></div><pre>y</pre>"}
+{"id": "verification f137", "src": "<div class=grid><div class=card><ul><li>One</li><li>Three<td> </ul></div></div><pre>y</pre>", "opts": {}, "min": "<div class=grid><div class=card><ul><li>One<li>Three</ul></div></div><pre>y</pre>"}
+{"id": "verification f137", "src": "<ul><li>a<td>b</ul><p>c", "opts": {}, "min": "<ul><li>ab</ul><p>c"}
+{"id": "verification f137", "src": "<ul><td>b</ul><p>c", "opts": {}, "min": "<ul>b</ul><p>c"}
+{"id": "verification f137", "src": "<div><td>b</div><p>c", "opts": {}, "min": "<div>b</div><p>c"}
+{"id": "verification f137", "src": "<div><span><td>b</span></div><p>c", "opts": {}, "min": "<div><span>b</span></div><p>c"}
+{"id": "verification f137", "src": "<p>a<td>b</p>c", "opts": {}, "min": "<p>ab</p>c"}
+{"id": "review round 2", "src": "<!doctype html><svg><html /><rect /></svg>", "opts": {}, "min": "<!doctype html><svg><html/><rect/></svg>"}
+{"id": "review round 2", "src": "<!doctype html><svg><option>a</option><option>b</option></svg>", "opts": {}, "min": "<!doctype html><svg><option>a</option><option>b</option></svg>"}
+{"id": "review round 2", "src": "<!doctype html><svg><td>a</td><td>b</td></svg>", "opts": {}, "min": "<!doctype html><svg><td>a</td><td>b</td></svg>"}
+{"id": "review round 2", "src": "<!doctype html><style>p:empty{display:none}</style><p> <!-- c --> </p><span>x</span>", "opts": {}, "min": "<!doctype html><style>p:empty{display:none}</style><p> </p><span>x</span>"}
+{"id": "review round 2", "src": "<!doctype html><option>a<section>b </section>c</option>", "opts": {}, "min": "<!doctype html><option>a<section>b </section>c"}
+{"id": "review round 2", "src": "<!doctype html><option><div>b </div>c</option>", "opts": {}, "min": "<!doctype html><option><div>b </div>c"}
+{"id": "review round 2", "src": "<!doctype html><select><option>a<div>b </div>c</option></select>", "opts": {}, "min": "<!doctype html><select><option>a<div>b </div>c</select>"}
+{"id": "review round 2", "src": "<!doctype html><noscript><li> x </noscript>é", "opts": {}, "min": "<!doctype html><noscript><li> x </noscript>é"}
+{"id": "review round 2", "src": "<!doctype html><x-el>1<noscript><li> x </noscript>é<nav>é</nav></x-el>", "opts": {}, "min": "<!doctype html><x-el>1<noscript><li> x </noscript>é<nav>é</nav></x-el>"}
+{"id": "review round 2", "src": "<!doctype html><span>a</span> <noscript><div>b</div></noscript> <span>c</span>", "opts": {}, "min": "<!doctype html><span>a</span> <noscript><div>b</div></noscript> <span>c</span>"}

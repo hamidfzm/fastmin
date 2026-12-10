@@ -69,6 +69,14 @@ class Safety(unittest.TestCase):
         out = fastmin.minify_html(src, **ALL)
         self.assertLess(len(out), len(src))
 
+    def test_long_comment_runs_take_linear_time(self):
+        # Whitespace decisions look past comments to the nearest rendered
+        # sibling; doing that per node made this input quadratic.
+        src = "<div>" + "<!-- c -->\n" * 100_000 + "</div>"
+        start = time.perf_counter()
+        fastmin.minify_html(src)
+        self.assertLess(time.perf_counter() - start, 2.0)
+
     def test_deep_input_fits_a_small_thread_stack(self):
         # A stack overflow kills the process, so every engine must bound its
         # recursion. 512 KiB is below every default thread stack Python uses.

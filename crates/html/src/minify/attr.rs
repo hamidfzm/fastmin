@@ -128,7 +128,7 @@ static WHATWG_UNQUOTED: &[(u8, &[u8])] = &[
   (b'"', b"&#34"),
   (b'\'', b"&#39"),
   (b'=', b"&#61"),
-  (b'`', b"&#6"),
+  (b'`', b"&#96"),
 ];
 
 // This encodes more characters in the value but may not end those entities with semicolons.
@@ -374,14 +374,19 @@ pub fn minify_attr(
 ) -> AttrMinified {
   let attr_cfg = ATTRS.get(ns, tag, name);
 
-  let do_not_omit = (cfg.keep_input_type_text_attr
-    && tag == b"input"
-    && name == b"type"
-    && value_raw.eq_ignore_ascii_case(b"text"))
-    || (is_script_with_language && name == b"type");
+  // An attribute at its default value, or empty where empty means the
+  // default, is still seen by CSS attribute selectors (`input[type=text]`)
+  // and scripts, so it stays. Only `<script>` and `<style>`, which never
+  // render, lose theirs, except a script `type` that keeps browsers from
+  // reading `language`.
+  let may_omit = ns == Namespace::Html
+    && matches!(tag, b"script" | b"style")
+    && !(is_script_with_language && name == b"type");
 
-  let should_collapse = attr_cfg.filter(|attr| attr.collapse).is_some();
-  let should_trim = attr_cfg.filter(|attr| attr.trim).is_some();
+  // A class value stays as written: `[class="a  b"]`, `[class^=x]` and
+  // `getAttribute` all see its spaces.
+  let should_collapse = name != b"class" && attr_cfg.filter(|attr| attr.collapse).is_some();
+  let should_trim = name != b"class" && attr_cfg.filter(|attr| attr.trim).is_some();
   let should_lowercase = attr_cfg.filter(|attr| attr.case_insensitive).is_some();
   // Drop the value only when it carries nothing: empty or the attribute's own
   // name (and `anonymous`, the empty value's meaning, for `crossorigin`).
@@ -419,18 +424,22 @@ pub fn minify_attr(
     };
   }
 
-  // Make lowercase before checking against default value or JAVASCRIPT_MIME_TYPES.
-  if should_lowercase {
-    value_raw.make_ascii_lowercase();
+  // Compare case-insensitively where browsers do, but a kept value keeps its
+  // case, which `getAttribute` returns.
+  let cmp = if should_lowercase {
+    value_raw.to_ascii_lowercase()
+  } else {
+    Vec::new()
   };
+  let cmp = if should_lowercase { &cmp } else { &value_raw };
 
-  if !do_not_omit
+  if may_omit
     && ((value_raw.is_empty() && redundant_if_empty)
-      || default_value.filter(|dv| dv == &value_raw).is_some()
+      || default_value.filter(|dv| dv == cmp).is_some()
       || (tag == b"script"
         && name == b"type"
         // Browsers strip whitespace before matching; a blank type is not JavaScript.
-        && JAVASCRIPT_MIME_TYPES.contains(value_raw.trim_ascii())))
+        && JAVASCRIPT_MIME_TYPES.contains(cmp.trim_ascii())))
   {
     return AttrMinified::Redundant;
   };

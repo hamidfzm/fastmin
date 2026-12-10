@@ -4,7 +4,7 @@ The HTML crate started as a port of minify-html 0.18.1 with every third-party cr
 
 ## Parsing
 
-- An end tag closes the open element it names, with everything inside it, the way browsers do it: `<div><span>a</div>b` keeps `b` outside the `div` (#1). A stray `</p>` becomes `<p></p>` and `</br>` becomes `<br>` (#16). The rules live in `crates/html/src/parse/tree.rs`.
+- An end tag closes the open element it names, with everything inside it, the way browsers do it: `<div><span>a</div>b` keeps `b` outside the `div` (#1). In the body a stray `</p>` becomes `<p></p>`; before the body exists browsers ignore it, and so does the minifier. `</br>` becomes `<br>` (#16). The rules live in `crates/html/src/parse/tree.rs`.
 - When the input needs tree-building rules that are not modelled, the whole document is returned unchanged rather than changed. That covers:
   - formatting elements across blocks (`<p><b>a<div>b</div>c`, the adoption agency algorithm);
   - `</form>` with open children, and `</h2>` closing an `<h1>`;
@@ -12,13 +12,19 @@ The HTML crate started as a port of minify-html 0.18.1 with every third-party cr
   - table end tags that may close a row the browser created itself;
   - `<font>` with attributes inside SVG or MathML;
   - text or elements after `</body>` or `</html>`, which browsers append to the body;
+  - a `<table>` inside an open `<p>` in quirks mode (no doctype, or a legacy one), where the table does not close the paragraph;
+  - a table-part start tag (`<td>`, `<tr>`, `<caption>` and so on) outside a table before the body exists, which creates the body early;
+  - an attribute whose name starts with `=`;
   - nesting deeper than 256 elements. Blink stops nesting at 512, and the limit keeps the recursion within about 300 KiB of stack, so deep input cannot crash the process (#20).
 - `<` starts a tag only before an ASCII letter, and a tag name runs to whitespace, `/` or `>`: `1 <2 and 3>` stays text and `<my_tag>` stays one name (#7).
 - `xmp`, `iframe`, `noembed`, `noframes` and `plaintext` are raw text, and `listing` keeps its whitespace like `pre` (#19). An end tag such as `</script` only ends raw text when whitespace, `/` or `>` follows it.
 - `<script>` types follow "prepare the script element": the `type` is trimmed and compared case-insensitively, an empty `type` is JavaScript, `language` counts only without `type`, and anything else is data that is never minified (#18).
 - SVG `foreignObject`, `desc` and `title`, and MathML `mi`, `mo`, `mn`, `ms` and `mtext`, hold HTML. MathML is foreign content, so `<mi/>` is self-closing (#13). Inside SVG or MathML an end tag closes the nearest foreign element of that name, and HTML start tags such as `<p>` or `<div>` end the foreign content (#14). SVG and MathML `<script>` and `<style>` contents are kept as written.
 - Of duplicate attributes, the first wins (#15).
-- Text that is not whitespace, or a start tag that does not belong in a head, ends the `<head>`. What follows is body content and gets body whitespace rules.
+- Text that is not whitespace, or a start tag that does not belong in a head, ends the `<head>`. What follows is body content and gets body whitespace rules. Once the body exists, a later `<html>`, `<head>` or `<body>` start tag is ignored, as are table-part start tags outside a table.
+- Comments end at `-->` or `--!>`, and `<!-->` and `<!--->` are empty comments. `<?` starts a bogus comment that ends at the first `>`. `<![CDATA[` is text only inside SVG and MathML elements; elsewhere it is a bogus comment.
+- A tag cut off by the end of the input is dropped, as browsers drop it.
+- `&#0;` becomes U+FFFD and `&#x80;` to `&#x9F;` map through windows-1252, as browsers do. In attribute values, a reference without `;` followed by a letter, digit or `=` (`?a=1&amp=2`) is not decoded, and the minifier writes the `&` as `&amp;` there.
 - A doctype whose name is not `html` (including `<!DOCTYPE>`) selects quirks mode and is kept as written.
 - Line endings are normalised the way browsers do it (CRLF and CR become LF). A carriage return from a character reference is written back as `&#13;`.
 
@@ -37,24 +43,24 @@ Without these options, template files are minified as plain HTML. Render templat
 - `label`, `output`, `slot`, `picture` and `map` are inline, so their edges are not trimmed (#8).
 - SVG element names are matched in lower case, so the rules for `textPath` and `foreignObject` apply (#14).
 - Form feed is not collapsed. HTML treats it as whitespace, but CSS draws it.
+- Elements that are not drawn (`script`, `style`, `template`, a `hidden` element other than `hidden=until-found`, a `dialog` without `open`, and so on) do not count as neighbours when deciding whether whitespace renders.
+- An element whose content is only whitespace keeps one space, so it does not start matching `:empty`. `html`, `head` and `body` are the exception.
+- An element whose `style` attribute mentions `display` is treated as inline: whitespace inside and around it is kept.
+- `noscript` is inline, since it renders inline when scripting is off.
+- Inside `pre` and `listing`, whitespace in SVG and MathML is kept too.
 
 ## Optional tags
 
 - `</p>`, `</li>`, `</dd>` and `</dt>` are omitted only inside a parent whose end tag makes browsers close them, such as `div`, `section` or `td`. Inside a custom element, a `span` or an SVG `foreignObject` they are kept (#5).
+- `</optgroup>` is omitted only inside `select`, and `</rt>` and `</rp>` only inside `ruby` or `rtc`.
+- SVG and MathML elements that share a name with an HTML one (`html`, `option`, `td`) keep both tags.
 - With `keep_comments`, no end tag is omitted next to a kept comment, and `<html>` and `<head>` are kept when their first child is one, so comments stay where they were (#17).
 
 ## Attributes
 
-- These are not removed when empty, because empty and absent mean different things:
-  - `iframe sandbox` (security, #4), `srcdoc` and `src`;
-  - `input value` and `progress value` (#10);
-  - `lang`, `title`, `pattern`, `form`, `for`, `formaction`, `formenctype`, `formmethod` and `formtarget` (#12);
-  - `target` on `a`, `area`, `base` and `form` (#11);
-  - `iframe frameborder`, `preload`, `source type`, `time datetime`, `track kind` and `autocapitalize`.
-- These are not removed at their default value: `formenctype`, `referrerpolicy` and `target=_self` (#11, #12).
+- An attribute is never removed for being empty or at its default value, because CSS attribute selectors (`input[type=text]`, `[class]`) and scripts see it. Only `<script>` and `<style>`, which are never drawn, lose such attributes, and a `<script>` keeps `type` when it also has `language`, because browsers read `language` only when `type` is absent (#18). This also covers every case in #4, #10, #11 and #12. The `keep_input_type_text_attr` option is gone, since `type=text` now always stays.
+- Values keep their case and their whitespace: `class=" a  b "` and `type=TEXT` are written as they are. Only `style` is trimmed (and minified with `minify_css`), and SVG path data `d` has its whitespace collapsed.
 - A boolean attribute loses its value only when the value is empty or the attribute's own name (or `anonymous`, for `crossorigin`). `hidden=until-found`, `crossorigin=use-credentials` and `capture=user` keep their meaning (#9). Template bindings such as `hidden="[[x]]"` stay readable by the framework.
-- `type` is kept on a `<script>` that also has `language`, because browsers read `language` only when `type` is absent (#18).
-- `button type` is not trimmed: `" reset "` is an invalid value, which means submit.
 
 ## CSS and JavaScript
 
@@ -67,6 +73,8 @@ Both engines are written for this project, standard library only, and never rena
 
 - The minifier does not read CSS. Whitespace is handled by each element's default `display` and `white-space`. A stylesheet can make removed whitespace visible by setting `white-space: pre-line`, by turning an inline element into a block (or the reverse), or by adding `::before` content next to whitespace. minify-html has the same limitation. Use `<pre>`, or keep such pages unminified.
 - Documents that need the unmodelled tree-building rules listed under Parsing are returned unminified.
+- Template files with raw `{{ }}` or `{% %}` in `<script>` or `<style>` need the template option: without it those bodies are minified as JavaScript or CSS, which they are not until rendered.
+- Peak memory is about 20 to 50 times the input size for markup-heavy pages (the document is held as a tree). CSS, JavaScript and plain text stay close to the input size.
 - Not fixed from the triage, because they only cost bytes: JSON script bodies are not minified (#21), and whitespace is not collapsed across inline element boundaries (#23).
 
 ## Verification
@@ -75,9 +83,10 @@ Both engines are written for this project, standard library only, and never rena
   - the DOM tree and attributes;
   - rendered `innerText`;
   - the CSSOM of every style sheet and `style` attribute;
+  - the computed style of every element for 22 properties (display, visibility, colours, fonts, margins and so on), which catches attribute selectors and `:empty`;
   - quirks mode;
   - the JavaScript syntax tree of every script.
 
   The CSSOM keeps `var()` values and custom properties as written, so whitespace and leading zeros there are normalised before comparing.
-- `tools/verify/cases.jsonl` holds 267 cases with outputs proven equivalent this way: every repro from the triage, every fix above, and edge cases under three option sets. The Python tests assert that the outputs do not change.
+- `tools/verify/cases.jsonl` holds 1,056 cases with outputs proven equivalent this way: every repro from the triage, every fix above, the inputs from an independent review and its fuzzing, and edge cases, under several option sets. The Python tests assert that the outputs do not change.
 - `tools/verify/js_ast.mjs` checks that minified JavaScript parses to the same syntax tree as its source. There were no differences on 30,000 JavaScript files from this machine, nor on 2,651 copies of real files with newlines and comments inserted at random.
