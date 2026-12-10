@@ -341,6 +341,7 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
   };
   if noscript_end.is_some_and(|end| code.rem() != end) {
     code.unsupported = true;
+    code.noscript_mismatch = true;
   };
 
   if !closing_tag_omitted {

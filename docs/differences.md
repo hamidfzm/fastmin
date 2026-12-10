@@ -26,12 +26,13 @@ The HTML crate started as a port of minify-html 0.18.1 with every third-party cr
 - Of duplicate attributes, the first wins (#15).
 - Text that is not whitespace, or a start tag that does not belong in a head, ends the `<head>`. What follows is body content and gets body whitespace rules. Once the body exists, a later `<html>`, `<head>` or `<body>` start tag is ignored. Template contents, and a `<noscript>` in the head, do not start the body.
 - A heading start tag closes an open heading, so `<h2>a<h3>b` gives two siblings.
-- `<noscript>` is read two ways: as raw text up to the first `</noscript` with scripting on (what visitors get), and as markup with scripting off. A document where the two would end it in different places, or where a decoded `</noscript` in an attribute value or in `textarea` or `title` text inside it would be written back, is returned unchanged. Otherwise escaped data inside a noscript could become live markup.
+- `<noscript>` is read two ways: as raw text up to the first `</noscript` with scripting on (what visitors get), and as markup with scripting off. A document where the two would end it in different places, or where a decoded `</noscript` in an attribute value or in `textarea` or `title` text inside it would be written back, is returned unchanged. The output is checked the same way, since minifying can form a `</noscript` that was not there (whitespace removed from a value or a style, an end tag written for an SVG element). Otherwise escaped data inside a noscript could become live markup.
 - A leading byte-order mark is kept, and `</` at the end of the input is text.
+- Text runs that become adjacent when a comment, bang or processing instruction between them is dropped are encoded as one text. Upstream encoded them apart, so `&lt;<!-- -->img onerror=…>` became a live `<img>` with `allow_optimal_entities`, and `&a<!-- -->mp` turned the text "&amp" into "&".
 - Comments end at `-->` or `--!>`, and `<!-->` and `<!--->` are empty comments. `<?` starts a bogus comment that ends at the first `>`. `<![CDATA[` is text only inside SVG and MathML elements; elsewhere it is a bogus comment.
 - A tag cut off by the end of the input is dropped, as browsers drop it.
 - `&#0;` becomes U+FFFD and `&#x80;` to `&#x9F;` map through windows-1252, as browsers do. In attribute values, a reference without `;` followed by a letter, digit or `=` (`?a=1&amp=2`) is not decoded, and the minifier writes the `&` as `&amp;` there.
-- A doctype whose name is not `html` (including `<!DOCTYPE>`) selects quirks mode and is kept as written. So does one that is cut off or irregular (an unclosed quote, trailing words), and one with the IBM system identifier.
+- A doctype whose name is not `html` (including `<!DOCTYPE>`) selects quirks mode and is kept as written. So does one that is cut off or irregular (an unclosed quote, trailing words), and one with the IBM system identifier. An empty system identifier counts as missing, as in Chromium.
 - Line endings are normalised the way browsers do it (CRLF and CR become LF). A carriage return from a character reference is written back as `&#13;`.
 
 ## Template syntax
@@ -80,6 +81,7 @@ Both engines are written for this project, standard library only, and never rena
 - The minifier does not read CSS. Whitespace is handled by each element's default `display` and `white-space`. A stylesheet can make removed whitespace visible by setting `white-space: pre-line`, by turning an inline element into a block (or the reverse), or by adding `::before` content next to whitespace. minify-html has the same limitation. Use `<pre>`, or keep such pages unminified.
 - Documents that need the unmodelled tree-building rules listed under Parsing are returned unminified.
 - Template files with raw `{{ }}` or `{% %}` in `<script>` or `<style>` need the template option: without it those bodies are minified as JavaScript or CSS, which they are not until rendered.
+- `minify_js` may still change a script that is not valid JavaScript. Neither version runs.
 - Peak memory is about 20 to 50 times the input size for markup-heavy pages (the document is held as a tree). CSS, JavaScript and plain text stay close to the input size.
 - Not fixed from the triage, because they only cost bytes: JSON script bodies are not minified (#21), and whitespace is not collapsed across inline element boundaries (#23).
 
@@ -96,5 +98,5 @@ Both engines are written for this project, standard library only, and never rena
   With `SCRIPTING=1` it parses with scripting on instead, where `<noscript>` is raw text; that mode is for inputs without scripts, which would then run.
 
   The CSSOM keeps `var()` values and custom properties as written, so whitespace and leading zeros there are normalised before comparing.
-- `tools/verify/cases.jsonl` holds 1,405 cases with outputs proven equivalent this way: every repro from the triage, every fix above, the inputs from an independent review and its fuzzing, and edge cases, under several option sets. The Python tests assert that the outputs do not change.
+- `tools/verify/cases.jsonl` holds 1,833 cases with outputs proven equivalent this way: every repro from the triage, every fix above, the inputs from an independent review and its fuzzing, and edge cases, under several option sets. Those with a `<noscript>` and no scripts also pass with `SCRIPTING=1`. The Python tests assert that the outputs do not change.
 - `tools/verify/js_ast.mjs` checks that minified JavaScript parses to the same syntax tree as its source. There were no differences on 30,000 JavaScript files from this machine, nor on 2,651 copies of real files with newlines and comments inserted at random.

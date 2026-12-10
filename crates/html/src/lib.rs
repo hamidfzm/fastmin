@@ -80,6 +80,16 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
     EMPTY_SLICE,
     parsed.children,
   );
+  // Minifying can form a `</noscript` that was not there (whitespace
+  // removed from a value, an end tag written for an SVG element), so the
+  // output must pass the same noscript checks as the input.
+  if out.windows(9).any(|w| w.eq_ignore_ascii_case(b"<noscript")) {
+    let mut check = Code::new_with_opts(&out, code.opts);
+    let reparsed = parse_content(&mut check, Namespace::Html, EMPTY_SLICE, EMPTY_SLICE);
+    if check.noscript_mismatch || noscript_could_end_early(&reparsed.children, false) {
+      return src.to_vec();
+    };
+  };
   out.shrink_to_fit();
   out
 }

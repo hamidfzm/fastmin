@@ -712,3 +712,48 @@ fn test_foreign_content_edges_are_kept() {
     eval_without_keep_html_head(src, src);
   }
 }
+
+#[test]
+fn test_minified_noscript_still_ends_where_it_did() {
+  // Each would form `</noscript` only once minified; the output is checked
+  // with the same rules as the input, so the input comes back as is.
+  let ours = [
+    // Whitespace removed from a viewport value.
+    b"<noscript><meta name=viewport content=\"&lt;/ noscript&gt;&lt;svg/onload=alert(1)&gt;\"></noscript><p>y</p>".as_slice(),
+    // An end tag written for an SVG element named noscript.
+    b"<noscript><svg><noscript>a<p>b</p></noscript>x",
+  ];
+  for src in ours {
+    eval_without_keep_html_head(src, src);
+  }
+  // CSS minification of a style attribute or element.
+  for src in [
+    b"<noscript><p style=\"x:&lt;/ noscript&gt;&lt;svg/onload=alert(1)&gt;\">a</p></noscript><p>y</p>".as_slice(),
+    b"<noscript><style>a{x:</ noscript><svg/onload=alert(1)>}</style></noscript><p>y</p>",
+  ] {
+    eval_with_css_min(src, src);
+  }
+}
+
+#[test]
+fn test_text_split_by_a_dropped_comment_is_encoded_as_one() {
+  // `<` and `&` at the end of one run must not join the next.
+  eval(
+    b"<p>a &lt;<!-- -->img src=x onerror=alert(1)&gt; c</p>",
+    b"<p>a &LTimg src=x onerror=alert(1)> c",
+  );
+  eval(
+    b"<noscript>&lt;<!-- -->/noscript&gt;&lt;svg/onload=alert(1)&gt;</noscript><p>y</p>",
+    b"<noscript>&LT/noscript>&LTsvg/onload=alert(1)></noscript><p>y",
+  );
+  eval_without_keep_html_head(
+    b"<p>&amp;<!-- -->lt;b&gt; &#38;<!-- -->amp;</p>",
+    b"<p>&amp;lt;b> &amp;amp;",
+  );
+}
+
+#[test]
+fn test_empty_system_identifier_counts_as_missing() {
+  let src = b"<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" ''><p>a<table><tr><td>x</table> b</p>c";
+  eval(src, src);
+}

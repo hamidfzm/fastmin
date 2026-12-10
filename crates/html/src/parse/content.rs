@@ -134,7 +134,9 @@ fn table_closes_p(legacy: &[u8]) -> bool {
   public.starts_with(b"-//w3c//dtd xhtml 1.0 ")
     || public == b"-//w3c//dtd xhtml 1.1//en"
     || public == b"-//w3c//dtd html 4.01//en"
+    // Chromium treats an empty system identifier as missing here.
     || (ids.len() == 2
+      && !ids[1].is_empty()
       && (public.starts_with(b"-//w3c//dtd html 4.01 transitional//")
         || public.starts_with(b"-//w3c//dtd html 4.01 frameset//")))
 }

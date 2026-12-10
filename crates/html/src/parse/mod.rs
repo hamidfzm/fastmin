@@ -40,6 +40,9 @@ pub struct Code<'c> {
   /// Set once text or a start tag has made browsers create the body, after
   /// which `<html>`, `<head>` and `<body>` start tags are ignored.
   pub body_started: bool,
+  /// Set when a `<noscript>` would end in different places with scripting
+  /// on (raw text) and off (markup).
+  pub noscript_mismatch: bool,
 }
 
 #[derive(Copy, Clone)]
@@ -58,6 +61,7 @@ impl<'c> Code<'c> {
       open: Vec::new(),
       no_quirks: false,
       body_started: false,
+      noscript_mismatch: false,
       unsupported: false,
     }
   }

@@ -259,6 +259,29 @@ pub fn minify_content(
     };
   };
 
+  // Text runs that become adjacent once dropped comments, bangs or
+  // instructions are gone are encoded as one, so a `<` or `&` ending one run
+  // cannot join the next into a tag or a character reference.
+  let mut last_text = None;
+  for i in 0..nodes.len() {
+    match &nodes[i] {
+      NodeData::Text { value } if value.is_empty() => {}
+      NodeData::Text { .. } => match last_text {
+        None => last_text = Some(i),
+        Some(j) => {
+          let moved = std::mem::replace(&mut nodes[i], NodeData::Text { value: Vec::new() });
+          if let (NodeData::Text { value: tail }, NodeData::Text { value }) = (moved, &mut nodes[j])
+          {
+            value.extend_from_slice(&tail);
+          };
+        }
+      },
+      n @ (NodeData::Comment { .. } | NodeData::Bang { .. } | NodeData::Instruction { .. })
+        if !is_kept_non_content(cfg, n) => {}
+      _ => last_text = None,
+    }
+  }
+
   for (i, c) in nodes.into_iter().enumerate() {
     match c {
       NodeData::Bang { code, ended } => minify_bang(cfg, out, &code, ended),

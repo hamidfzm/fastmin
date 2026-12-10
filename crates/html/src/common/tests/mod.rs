@@ -415,7 +415,11 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
     b"<pre>a <!-- akd--sj\n <!-- \t\0f--ajk--df->lafj -->  b</pre>",
     b"<pre>a   b</pre>",
   );
-  t.insert(b"&a<!-- akd--sj\n <!-- \t\0f--ajk--df->lafj -->mp", b"&amp");
+  // The comment splits the reference, so the text is "&amp" and stays so.
+  t.insert(
+    b"&a<!-- akd--sj\n <!-- \t\0f--ajk--df->lafj -->mp",
+    b"&ampamp",
+  );
   t.insert(
     b"<script><!-- akd--sj\n <!-- \t\0f--ajk--df->lafj --></script>",
     b"<script><!-- akd--sj\n <!-- \t\0f--ajk--df->lafj --></script>",
