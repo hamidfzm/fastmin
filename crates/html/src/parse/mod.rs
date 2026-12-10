@@ -1,4 +1,4 @@
-use minify_html_common::gen::codepoints::Lookup;
+use crate::common::gen::codepoints::Lookup;
 
 pub mod bang;
 pub mod comment;
@@ -12,6 +12,7 @@ pub mod style;
 mod tests;
 pub mod textarea;
 pub mod title;
+pub mod tree;
 
 #[derive(Default, Clone, Debug)]
 pub struct ParseOpts {
@@ -28,13 +29,19 @@ pub struct Code<'c> {
   pub seen_head_open: bool,
   pub seen_head_close: bool,
   pub seen_body_open: bool,
+
+  /// Open elements, innermost last; mirrors the recursive parse.
+  pub open: tree::OpenElements,
+  /// Set when the input needs tree-building rules this parser does not
+  /// model; the caller then keeps the input as is.
+  pub unsupported: bool,
 }
 
 #[derive(Copy, Clone)]
 pub struct Checkpoint(usize);
 
 impl<'c> Code<'c> {
-  pub fn new_with_opts(code: &[u8], opts: ParseOpts) -> Code {
+  pub fn new_with_opts(code: &[u8], opts: ParseOpts) -> Code<'_> {
     Code {
       code,
       next: 0,
@@ -43,10 +50,12 @@ impl<'c> Code<'c> {
       seen_head_open: false,
       seen_head_close: false,
       seen_body_open: false,
+      open: Vec::new(),
+      unsupported: false,
     }
   }
 
-  pub fn new(code: &[u8]) -> Code {
+  pub fn new(code: &[u8]) -> Code<'_> {
     Code::new_with_opts(code, ParseOpts::default())
   }
 

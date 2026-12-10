@@ -2,6 +2,17 @@ use super::rcdata::minify_rcdata;
 use crate::ast::NodeData;
 use crate::ast::ScriptOrStyleLang;
 use crate::cfg::Cfg;
+use crate::common::pattern::Replacer;
+use crate::common::search::MatchKind;
+use crate::common::search::SearcherBuilder;
+use crate::common::spec::tag::ns::Namespace;
+use crate::common::spec::tag::whitespace::get_whitespace_minification_for_tag;
+use crate::common::spec::tag::whitespace::is_block_level;
+use crate::common::spec::tag::whitespace::WhitespaceMinification;
+use crate::common::whitespace::collapse_whitespace;
+use crate::common::whitespace::is_all_whitespace;
+use crate::common::whitespace::left_trim;
+use crate::common::whitespace::right_trim;
 use crate::entity::encode::encode_entities;
 use crate::minify::bang::minify_bang;
 use crate::minify::comment::minify_comment;
@@ -11,34 +22,22 @@ use crate::minify::element::minify_element;
 use crate::minify::instruction::minify_instruction;
 use crate::minify::js::minify_js;
 use crate::minify::js::TopLevelMode;
-use aho_corasick::AhoCorasickBuilder;
-use aho_corasick::MatchKind;
-use minify_html_common::gen::codepoints::TAG_NAME_CHAR;
-use minify_html_common::pattern::Replacer;
-use minify_html_common::spec::tag::ns::Namespace;
-use minify_html_common::spec::tag::whitespace::get_whitespace_minification_for_tag;
-use minify_html_common::spec::tag::whitespace::WhitespaceMinification;
-use minify_html_common::whitespace::collapse_whitespace;
-use minify_html_common::whitespace::is_all_whitespace;
-use minify_html_common::whitespace::left_trim;
-use minify_html_common::whitespace::right_trim;
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 
 fn build_optimal_chevron_replacer() -> Replacer {
   let mut patterns = Vec::<Vec<u8>>::new();
   let mut replacements = Vec::<Vec<u8>>::new();
 
-  // Replace all `<` with a `&LT` if it's followed by a TAG_NAME_CHAR, `/`, `!`, or `?`.
+  // Replace all `<` with a `&LT` if it's followed by an ASCII letter, `/`, `!`, or `?`.
   for c in 0u8..128u8 {
-    // TODO Create single lookup.
-    if TAG_NAME_CHAR[c] || c == b'/' || c == b'!' || c == b'?' {
+    if c.is_ascii_alphabetic() || c == b'/' || c == b'!' || c == b'?' {
       patterns.push(vec![b'<', c]);
       replacements.push(vec![b'&', b'L', b'T', c]);
     };
   }
 
   Replacer::new(
-    AhoCorasickBuilder::new()
+    SearcherBuilder::new()
       .match_kind(MatchKind::LeftmostLongest)
       .build(patterns)
       .unwrap(),
@@ -47,13 +46,49 @@ fn build_optimal_chevron_replacer() -> Replacer {
 }
 
 fn build_whatwg_chevron_replacer() -> Replacer {
-  Replacer::new(AhoCorasickBuilder::new().build(["<"]).unwrap(), vec![
-    "&lt;".into(),
-  ])
+  Replacer::new(
+    SearcherBuilder::new().build(["<"]).unwrap(),
+    vec!["&lt;".into()],
+  )
 }
 
-static OPTIMAL_CHEVRON_REPLACER: Lazy<Replacer> = Lazy::new(|| build_optimal_chevron_replacer());
-static WHATWG_CHEVRON_REPLACER: Lazy<Replacer> = Lazy::new(|| build_whatwg_chevron_replacer());
+static OPTIMAL_CHEVRON_REPLACER: LazyLock<Replacer> = LazyLock::new(build_optimal_chevron_replacer);
+static WHATWG_CHEVRON_REPLACER: LazyLock<Replacer> = LazyLock::new(build_whatwg_chevron_replacer);
+
+/// The nearest sibling that can render: text or an element, skipping
+/// comments and elements browsers never draw (`display: none`). Whitespace
+/// on either side of those collapses into one run, so whitespace-only text
+/// is skipped too.
+fn sibling<'a>(mut nodes: impl Iterator<Item = &'a NodeData>) -> Option<&'a NodeData> {
+  nodes.find(|n| match n {
+    NodeData::Text { value } => !is_all_whitespace(value),
+    n => is_drawn_element(n),
+  })
+}
+
+fn is_drawn_element(n: &NodeData) -> bool {
+  matches!(n, NodeData::Element { name, namespace, .. } if !(*namespace == Namespace::Html
+      && matches!(name.as_slice(), b"script" | b"style" | b"template" | b"link" | b"meta" | b"base" | b"title")))
+}
+
+/// Whether `n` is a comment-like node that will be written out. Browsers
+/// put such a node where it appears, so an end tag next to it cannot be
+/// omitted without moving it into another element.
+pub fn is_kept_non_content(cfg: &Cfg, n: &NodeData) -> bool {
+  match n {
+    NodeData::Comment { code, .. } => {
+      cfg.keep_comments || (code.starts_with(b"#") && cfg.keep_ssi_comments)
+    }
+    NodeData::Bang { .. } => !cfg.remove_bangs,
+    NodeData::Instruction { .. } => !cfg.remove_processing_instructions,
+    NodeData::Doctype { .. } | NodeData::Opaque { .. } => true,
+    _ => false,
+  }
+}
+
+fn is_block_element(n: Option<&NodeData>) -> bool {
+  matches!(n, Some(NodeData::Element { name, namespace: Namespace::Html, .. }) if is_block_level(name))
+}
 
 pub fn minify_content(
   cfg: &Cfg,
@@ -73,10 +108,9 @@ pub fn minify_content(
   // TODO Document or fix: even though bangs/comments/etc. don't affect layout, we don't collapse/destroy-whole/trim combined text nodes across bangs/comments/etc., as that's too complex and is ambiguous about which nodes should whitespace be deleted from.
   let mut found_first_text_or_elem = false;
   let mut index_of_last_nonempty_text_or_elem: isize = -1;
-  let mut index_of_last_text_or_elem: isize = -1;
   for i in 0..nodes.len() {
     let (previous_nodes, next_nodes) = nodes.split_at_mut(i);
-    let n = &mut next_nodes[0];
+    let (n, following_nodes) = next_nodes.split_first_mut().unwrap();
     match n {
       NodeData::Element { name, .. } => {
         if index_of_last_nonempty_text_or_elem > -1 {
@@ -91,37 +125,66 @@ pub fn minify_content(
         };
         found_first_text_or_elem = true;
         index_of_last_nonempty_text_or_elem = i as isize;
-        index_of_last_text_or_elem = i as isize;
       }
       NodeData::Text { value } => {
         if !found_first_text_or_elem {
           // This is the first element or text node, and it's a text node.
-          found_first_text_or_elem = true;
           if trim {
             left_trim(value);
           };
+          // Keep trimming past comments until something renders.
+          found_first_text_or_elem = !value.is_empty();
         };
         // Our parser is guaranteed to output contiguous text as a single node,
         // so the adjacent nodes to a text node (not counting comments/bangs/etc.) should be elements.
         // TODO debug_assert this and add tests.
-        if destroy_whole && is_all_whitespace(value) {
+        // Whitespace between two inline siblings renders as a space, so only
+        // drop it at the container's edges or next to a block-level sibling.
+        // Upstream dropped it whenever the container was block-level, which
+        // turned `<div><a>x</a> <a>y</a></div>` into "xy".
+        // Next to a block-level sibling it sits at a line edge, where CSS never
+        // renders it, whatever the container.
+        let prev = sibling(previous_nodes.iter().rev());
+        let next = sibling(following_nodes.iter());
+        // Whitespace runs separated only by comments or unrendered elements
+        // collapse into one, so only the first is needed.
+        let after_space = previous_nodes
+          .iter()
+          .rev()
+          .find(|n| {
+            matches!(n, NodeData::Text { value } if !value.is_empty()) || is_drawn_element(n)
+          })
+          .is_some_and(|n| matches!(n, NodeData::Text { value } if value.ends_with(b" ")));
+        if is_all_whitespace(value)
+          && ((destroy_whole && (ns != Namespace::Html || prev.is_none() || next.is_none()))
+            || (collapse && (after_space || is_block_element(prev) || is_block_element(next))))
+        {
           value.clear();
         } else if collapse {
           collapse_whitespace(value);
         };
-        // Set AFTER processing.
-        index_of_last_text_or_elem = i as isize;
         if !value.is_empty() {
           index_of_last_nonempty_text_or_elem = i as isize;
         };
       }
+      n if is_kept_non_content(cfg, n) => index_of_last_nonempty_text_or_elem = -1,
       _ => {}
     };
   }
-  if trim && index_of_last_text_or_elem > -1 {
-    if let NodeData::Text { value } = nodes.get_mut(index_of_last_text_or_elem as usize).unwrap() {
-      right_trim(value);
-    };
+  if trim {
+    // Trim the end, past comments, until something renders.
+    for n in nodes.iter_mut().rev() {
+      match n {
+        NodeData::Text { value } => {
+          right_trim(value);
+          if !value.is_empty() {
+            break;
+          };
+        }
+        NodeData::Element { .. } => break,
+        _ => {}
+      };
+    }
   }
 
   for (i, c) in nodes.into_iter().enumerate() {
@@ -136,6 +199,7 @@ pub fn minify_content(
         name,
         namespace: child_ns,
         next_sibling_element_name,
+        raw_attributes,
       } => minify_element(
         cfg,
         out,
@@ -146,6 +210,7 @@ pub fn minify_content(
         (i as isize) == index_of_last_nonempty_text_or_elem,
         &name,
         attributes,
+        raw_attributes,
         closing_tag,
         children,
       ),

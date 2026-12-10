@@ -2,13 +2,15 @@ use crate::ast::AttrVal;
 use crate::ast::ElementClosingTag;
 use crate::ast::NodeData;
 use crate::cfg::Cfg;
+use crate::common::spec::tag::ns::Namespace;
+use crate::common::spec::tag::omission::can_omit_as_before;
+use crate::common::spec::tag::omission::can_omit_as_last_node;
+use crate::common::whitespace::is_all_whitespace;
 use crate::minify::attr::minify_attr;
 use crate::minify::attr::AttrMinified;
+use crate::minify::content::is_kept_non_content;
 use crate::minify::content::minify_content;
-use ahash::AHashMap;
-use minify_html_common::spec::tag::ns::Namespace;
-use minify_html_common::spec::tag::omission::can_omit_as_before;
-use minify_html_common::spec::tag::omission::can_omit_as_last_node;
+use std::collections::HashMap;
 
 #[allow(clippy::too_many_arguments)]
 pub fn minify_element(
@@ -23,7 +25,8 @@ pub fn minify_element(
   // If the last node of the parent is an element and it's this one.
   is_last_child_text_or_element_node: bool,
   tag_name: &[u8],
-  attributes: AHashMap<Vec<u8>, AttrVal>,
+  attributes: HashMap<Vec<u8>, AttrVal>,
+  raw_attributes: Option<Vec<u8>>,
   closing_tag: ElementClosingTag,
   children: Vec<NodeData>,
 ) {
@@ -37,8 +40,19 @@ pub fn minify_element(
       .filter(|a| a.value.eq_ignore_ascii_case(b"viewport"))
       .is_some();
 
+  let is_script_with_language =
+    tag_name == b"script" && attributes.contains_key(b"language".as_ref());
+
   for (name, value) in attributes {
-    match minify_attr(cfg, ns, tag_name, is_meta_viewport, &name, value.value) {
+    match minify_attr(
+      cfg,
+      ns,
+      tag_name,
+      is_meta_viewport,
+      is_script_with_language,
+      &name,
+      value.value,
+    ) {
       AttrMinified::Redundant => {}
       a @ AttrMinified::NoValue => unquoted.push((name, a)),
       AttrMinified::Value(v) => {
@@ -57,14 +71,25 @@ pub fn minify_element(
   unquoted.sort_unstable_by(|a, b| a.0.cmp(&b.0));
 
   // Attributes list could become empty after minification, so check opening tag omission eligibility after attributes minification.
+  // A kept comment as the first child would otherwise end up outside the element.
+  let first_child = children
+    .iter()
+    .find(|c| !matches!(c, NodeData::Text { value } if is_all_whitespace(value)));
   let can_omit_opening_tag = (tag_name == b"html" || tag_name == b"head")
     && quoted.len() + unquoted.len() == 0
-    && !cfg.keep_html_and_head_opening_tags;
+    && !cfg.keep_html_and_head_opening_tags
+    && raw_attributes.is_none()
+    && !first_child.is_some_and(|c| is_kept_non_content(cfg, c));
   let can_omit_closing_tag = !cfg.keep_closing_tags
     && (can_omit_as_before(tag_name, next_sibling_as_element_tag_name)
       || (is_last_child_text_or_element_node && can_omit_as_last_node(parent, tag_name)));
 
-  if !can_omit_opening_tag {
+  if let Some(raw) = raw_attributes {
+    out.push(b'<');
+    out.extend_from_slice(tag_name);
+    out.extend_from_slice(&raw);
+    out.push(b'>');
+  } else if !can_omit_opening_tag {
     out.push(b'<');
     out.extend_from_slice(tag_name);
 
@@ -109,12 +134,8 @@ pub fn minify_element(
   minify_content(
     cfg,
     out,
-    if tag_name == b"svg" {
-      Namespace::Svg
-    } else {
-      ns
-    },
-    descendant_of_pre || (ns == Namespace::Html && tag_name == b"pre"),
+    ns.of_children(tag_name),
+    descendant_of_pre || (ns == Namespace::Html && matches!(tag_name, b"pre" | b"listing")),
     tag_name,
     children,
   );

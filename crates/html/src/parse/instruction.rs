@@ -1,11 +1,11 @@
 use crate::ast::NodeData;
+use crate::common::search::Searcher;
+use crate::common::search::SearcherBuilder;
 use crate::parse::Code;
-use aho_corasick::AhoCorasick;
-use aho_corasick::AhoCorasickBuilder;
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 
-static INSTRUCTION_END: Lazy<AhoCorasick> =
-  Lazy::new(|| AhoCorasickBuilder::new().build(["?>"]).unwrap());
+static INSTRUCTION_END: LazyLock<Searcher> =
+  LazyLock::new(|| SearcherBuilder::new().build(["?>"]).unwrap());
 
 pub fn parse_instruction(code: &mut Code) -> NodeData {
   debug_assert!(code.as_slice().starts_with(b"<?"));

@@ -1,6 +1,5 @@
-use itertools::Itertools;
-use serde::Deserialize;
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::env::var_os;
 use std::fmt::Write;
@@ -10,36 +9,246 @@ use std::ops::BitOr;
 use std::path::Path;
 use std::rc::Rc;
 
-#[derive(Deserialize, Hash, PartialEq, Eq, Clone, Copy)]
-#[serde(rename_all = "lowercase")]
+#[derive(Hash, PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
 enum HtmlDataNamespace {
   Html,
   Svg,
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Default)]
 struct HtmlDataAttrConfig {
-  #[serde(default)]
   boolean: bool,
-  #[serde(default)]
   case_insensitive: bool,
-  #[serde(default)]
   collapse: bool,
   /// Empty string is semantically different from None.
   default_value: Option<String>,
-  #[serde(default)]
   redundant_if_empty: bool,
-  #[serde(default)]
   trim: bool,
 }
 
-#[derive(Deserialize)]
-#[allow(dead_code)]
 struct HtmlData {
-  tags: HashMap<HtmlDataNamespace, Vec<String>>,
   // attr => ns => tag => AttrConfig.
-  attributes: HashMap<String, HashMap<HtmlDataNamespace, HashMap<String, HtmlDataAttrConfig>>>,
+  attributes: BTreeMap<String, BTreeMap<HtmlDataNamespace, BTreeMap<String, HtmlDataAttrConfig>>>,
+}
+
+// Minimal JSON reader (RFC 8259) so the build needs no external crates.
+enum Json {
+  Null,
+  Bool(bool),
+  Num,
+  Str(String),
+  Arr,
+  Obj(Vec<(String, Json)>),
+}
+
+struct JsonReader<'a> {
+  s: &'a [u8],
+  i: usize,
+}
+
+impl<'a> JsonReader<'a> {
+  fn parse(s: &'a [u8]) -> Json {
+    let mut r = JsonReader { s, i: 0 };
+    let v = r.value();
+    r.ws();
+    assert_eq!(r.i, r.s.len(), "trailing data in JSON");
+    v
+  }
+
+  fn ws(&mut self) {
+    while matches!(self.s.get(self.i), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+      self.i += 1;
+    }
+  }
+
+  fn eat(&mut self, lit: &[u8]) -> bool {
+    if self.s[self.i..].starts_with(lit) {
+      self.i += lit.len();
+      true
+    } else {
+      false
+    }
+  }
+
+  fn value(&mut self) -> Json {
+    self.ws();
+    let c = self.s[self.i];
+    match c {
+      b'{' => {
+        self.i += 1;
+        let mut o = Vec::new();
+        self.ws();
+        if self.eat(b"}") {
+          return Json::Obj(o);
+        }
+        loop {
+          self.ws();
+          let k = self.string();
+          self.ws();
+          assert!(self.eat(b":"), "expected ':' at {}", self.i);
+          o.push((k, self.value()));
+          self.ws();
+          if self.eat(b"}") {
+            return Json::Obj(o);
+          }
+          assert!(self.eat(b","), "expected ',' at {}", self.i);
+        }
+      }
+      b'[' => {
+        self.i += 1;
+        self.ws();
+        if self.eat(b"]") {
+          return Json::Arr;
+        }
+        loop {
+          self.value();
+          self.ws();
+          if self.eat(b"]") {
+            return Json::Arr;
+          }
+          assert!(self.eat(b","), "expected ',' at {}", self.i);
+        }
+      }
+      b'"' => Json::Str(self.string()),
+      b't' if self.eat(b"true") => Json::Bool(true),
+      b'f' if self.eat(b"false") => Json::Bool(false),
+      b'n' if self.eat(b"null") => Json::Null,
+      b'-' | b'0'..=b'9' => {
+        while matches!(
+          self.s.get(self.i),
+          Some(b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9')
+        ) {
+          self.i += 1;
+        }
+        Json::Num
+      }
+      c => panic!("unexpected {:?} at {}", c as char, self.i),
+    }
+  }
+
+  fn hex4(&mut self) -> u32 {
+    let h = std::str::from_utf8(&self.s[self.i..self.i + 4]).unwrap();
+    self.i += 4;
+    u32::from_str_radix(h, 16).unwrap()
+  }
+
+  fn string(&mut self) -> String {
+    assert!(self.eat(b"\""), "expected string at {}", self.i);
+    let mut out = Vec::new();
+    loop {
+      let c = self.s[self.i];
+      self.i += 1;
+      match c {
+        b'"' => return String::from_utf8(out).unwrap(),
+        b'\\' => {
+          let e = self.s[self.i];
+          self.i += 1;
+          let ch = match e {
+            b'"' => '"',
+            b'\\' => '\\',
+            b'/' => '/',
+            b'b' => '\u{8}',
+            b'f' => '\u{c}',
+            b'n' => '\n',
+            b'r' => '\r',
+            b't' => '\t',
+            b'u' => {
+              let hi = self.hex4();
+              let cp = if (0xD800..0xDC00).contains(&hi) {
+                assert!(self.eat(b"\\u"), "lone surrogate at {}", self.i);
+                let lo = self.hex4();
+                0x10000 + ((hi - 0xD800) << 10) + (lo - 0xDC00)
+              } else {
+                hi
+              };
+              char::from_u32(cp).expect("invalid code point")
+            }
+            _ => panic!("bad escape at {}", self.i),
+          };
+          let mut buf = [0; 4];
+          out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
+        }
+        _ => out.push(c),
+      }
+    }
+  }
+}
+
+impl Json {
+  fn obj(&self) -> &[(String, Json)] {
+    match self {
+      Json::Obj(o) => o,
+      _ => panic!("expected JSON object"),
+    }
+  }
+
+  fn get(&self, key: &str) -> Option<&Json> {
+    self.obj().iter().find(|(k, _)| k == key).map(|(_, v)| v)
+  }
+
+  fn str(&self) -> &str {
+    match self {
+      Json::Str(s) => s,
+      _ => panic!("expected JSON string"),
+    }
+  }
+
+  fn flag(&self, key: &str) -> bool {
+    match self.get(key) {
+      None | Some(Json::Null) => false,
+      Some(Json::Bool(b)) => *b,
+      _ => panic!("expected boolean for {key}"),
+    }
+  }
+}
+
+fn parse_ns(s: &str) -> HtmlDataNamespace {
+  match s {
+    "html" => HtmlDataNamespace::Html,
+    "svg" => HtmlDataNamespace::Svg,
+    _ => panic!("unknown namespace {s}"),
+  }
+}
+
+fn parse_html_data(src: &[u8]) -> HtmlData {
+  let root = JsonReader::parse(src);
+  let known = [
+    "boolean",
+    "caseInsensitive",
+    "collapse",
+    "defaultValue",
+    "redundantIfEmpty",
+    "trim",
+  ];
+  let mut attributes = BTreeMap::new();
+  for (attr, by_ns) in root.get("attributes").expect("attributes").obj() {
+    let mut nss = BTreeMap::new();
+    for (ns, by_tag) in by_ns.obj() {
+      let mut tags = BTreeMap::new();
+      for (tag, cfg) in by_tag.obj() {
+        for (k, _) in cfg.obj() {
+          assert!(known.contains(&k.as_str()), "unknown attr config key {k}");
+        }
+        tags.insert(
+          tag.clone(),
+          HtmlDataAttrConfig {
+            boolean: cfg.flag("boolean"),
+            case_insensitive: cfg.flag("caseInsensitive"),
+            collapse: cfg.flag("collapse"),
+            default_value: match cfg.get("defaultValue") {
+              None | Some(Json::Null) => None,
+              Some(v) => Some(v.str().to_string()),
+            },
+            redundant_if_empty: cfg.flag("redundantIfEmpty"),
+            trim: cfg.flag("trim"),
+          },
+        );
+      }
+      nss.insert(parse_ns(ns), tags);
+    }
+    attributes.insert(attr.clone(), nss);
+  }
+  HtmlData { attributes }
 }
 
 fn gen_attr_min_struct(
@@ -72,9 +281,9 @@ fn gen_attr_min_struct(
 
 fn gen_attrs_rs(html_data: &HtmlData) -> String {
   let mut code = r#"
-    use once_cell::sync::Lazy;
-    use ahash::AHashMap;
-    use crate::spec::tag::ns::Namespace;
+    use std::sync::LazyLock;
+    use std::collections::HashMap;
+    use crate::common::spec::tag::ns::Namespace;
 
     pub struct AttributeMinification {
         pub boolean: bool,
@@ -87,7 +296,7 @@ fn gen_attrs_rs(html_data: &HtmlData) -> String {
 
     pub enum AttrMapEntry {
         AllNamespaceElements(AttributeMinification),
-        SpecificNamespaceElements(AHashMap<&'static [u8], AttributeMinification>),
+        SpecificNamespaceElements(HashMap<&'static [u8], AttributeMinification>),
     }
 
     pub struct ByNamespace {
@@ -101,14 +310,15 @@ fn gen_attrs_rs(html_data: &HtmlData) -> String {
             match ns {
                 Namespace::Html => self.html.as_ref(),
                 Namespace::Svg => self.svg.as_ref(),
+                Namespace::MathMl => None,
             }
         }
     }
 
-    pub struct AttrMap(AHashMap<&'static [u8], ByNamespace>);
+    pub struct AttrMap(HashMap<&'static [u8], ByNamespace>);
 
     impl AttrMap {
-        pub const fn new(map: AHashMap<&'static [u8], ByNamespace>) -> AttrMap {
+        pub const fn new(map: HashMap<&'static [u8], ByNamespace>) -> AttrMap {
             AttrMap(map)
         }
 
@@ -120,19 +330,23 @@ fn gen_attrs_rs(html_data: &HtmlData) -> String {
         }
     }
 
-    pub static ATTRS: Lazy<AttrMap> = Lazy::new(|| {
+    pub static ATTRS: LazyLock<AttrMap> = LazyLock::new(|| {
       #[allow(unused_mut)]
-      let mut m = AHashMap::<&'static [u8], ByNamespace>::default();
+      let mut m = HashMap::<&'static [u8], ByNamespace>::default();
   "#.to_string();
 
   for (attr_name, namespaces) in html_data.attributes.iter() {
     write!(&mut code, r#"m.insert(b"{attr_name}", ByNamespace {{"#).unwrap();
     {
       for ns in [HtmlDataNamespace::Html, HtmlDataNamespace::Svg] {
-        write!(&mut code, r#"{}:"#, match ns {
-          HtmlDataNamespace::Html => "html",
-          HtmlDataNamespace::Svg => "svg",
-        })
+        write!(
+          &mut code,
+          r#"{}:"#,
+          match ns {
+            HtmlDataNamespace::Html => "html",
+            HtmlDataNamespace::Svg => "svg",
+          }
+        )
         .unwrap();
         match namespaces.get(&ns) {
           None => write!(&mut code, "None").unwrap(),
@@ -149,7 +363,7 @@ fn gen_attrs_rs(html_data: &HtmlData) -> String {
                 r#"
                   Some({{
                     #[allow(unused_mut)]
-                    let mut m = AHashMap::<&'static [u8], AttributeMinification>::default();
+                    let mut m = HashMap::<&'static [u8], AttributeMinification>::default();
                 "#
               )
               .unwrap();
@@ -275,6 +489,7 @@ fn gen_codepoints_rs() -> String {
   let lower_alpha: CodePoints = (b'a'..=b'z').into();
   let alpha = upper_alpha | lower_alpha;
   let alphanumeric = digit | alpha;
+  let _ = alphanumeric;
   let alphanumeric_or_equals = digit | alpha & b'=';
 
   // Browsers are much more lax than the spec with regards to attribute names.
@@ -312,9 +527,10 @@ fn gen_codepoints_rs() -> String {
   // Browsers seem to simply consider any characters until whitespace or `>` part of an unquoted attribute value, despite the spec having more restrictions on allowed characters.
   let not_unquoted_attr_val_char = whitespace & b'>';
 
-  // Tag names may only use ASCII alphanumerics. However, some people also use `:` and `-`.
-  // See https://html.spec.whatwg.org/multipage/syntax.html#syntax-tag-name for spec.
-  let tag_name_char = alphanumeric & b':' & b'-';
+  // Browsers end a tag name only at whitespace, `/` or `>` (`<my_tag>` is one name).
+  let tag_name_char: CodePoints = (0..=255u8)
+    .filter(|&c| !whitespace.contains(c) && c != b'/' && c != b'>')
+    .into();
 
   let mut code = r#"
     pub struct Lookup {
@@ -325,10 +541,7 @@ fn gen_codepoints_rs() -> String {
       type Output = bool;
 
       fn index(&self, c: u8) -> &Self::Output {
-        // `c` is definitely below 256 so it's always safe to directly index table without checking.
-        unsafe {
-          self.table.get_unchecked(c as usize)
-        }
+        &self.table[c as usize]
       }
     }
   "#
@@ -356,6 +569,7 @@ fn gen_codepoints_rs() -> String {
     write!(
       &mut code,
       r#"
+        #[allow(dead_code)]
         pub static {name}: &Lookup = &Lookup {{
           table: {:?},
         }};
@@ -420,6 +634,7 @@ impl TrieBuilder {
             Some(c) => format!("Some({})", self.generate_node(c.clone())),
             None => "None".to_string(),
           })
+          .collect::<Vec<_>>()
           .join(", ");
 
         let value = node
@@ -430,7 +645,7 @@ impl TrieBuilder {
           .unwrap_or_else(|| "None".to_string());
         let var_value = format!(
           r#"
-            &crate::pattern::TrieNode {{
+            &crate::common::pattern::TrieNode {{
               offset: {first_idx},
               value: {value},
               children: &[{children}],
@@ -447,7 +662,7 @@ impl TrieBuilder {
         let value_type = self.value_type;
         self.variables.push(format!(
           r#"
-            static {name}: &crate::pattern::TrieNode<{value_type}> = {var_value};
+            static {name}: &crate::common::pattern::TrieNode<{value_type}> = {var_value};
           "#
         ));
         assert!(self.code_cache.insert(var_value, name.clone()).is_none());
@@ -468,16 +683,15 @@ impl TrieBuilder {
   }
 }
 
-#[derive(Deserialize)]
-#[allow(dead_code)]
-struct Entity {
-  codepoints: Vec<u32>,
-  characters: String,
-}
-
 fn gen_entities_rs() -> String {
-  let entities: HashMap<String, Entity> =
-    serde_json::from_slice(include_bytes!("entities.json")).unwrap();
+  let root = JsonReader::parse(include_bytes!("data/entities.json"));
+  let mut entities = BTreeMap::new();
+  for (name, e) in root.obj() {
+    entities.insert(
+      name.clone(),
+      e.get("characters").expect("characters").str().to_string(),
+    );
+  }
   let mut trie_builder = TrieBuilder::default();
   trie_builder.add(
     vec![c(b'&'), c(b'#'), (b'0'..=b'9').into()],
@@ -493,29 +707,31 @@ fn gen_entities_rs() -> String {
     "EntityType::Hex".to_string(),
   );
   let mut shorter_encoded_entities = vec![];
-  for (encoded, entity) in entities {
-    let val = format!(r#"&{:?}"#, entity.characters.as_bytes());
+  for (encoded, characters) in entities {
+    let val = format!(r#"&{:?}"#, characters.as_bytes());
     trie_builder.add(
       encoded
         .as_bytes()
         .iter()
         .map(|&c| CodePoints::new() & c)
-        .collect_vec(),
+        .collect::<Vec<_>>(),
       format!("EntityType::Named({})", val),
     );
     // We should encode if encoded is shorter than decoded.
-    if encoded.len() < entity.characters.len() {
+    if encoded.len() < characters.len() {
       shorter_encoded_entities.push((format!(r#"&{:?}"#, encoded.as_bytes()), val));
     };
   }
 
   let shorter_encoded_entities_encoded_rs = shorter_encoded_entities
     .iter()
-    .map(|(e, _)| e)
+    .map(|(e, _)| e.as_str())
+    .collect::<Vec<_>>()
     .join(",\n  ");
   let shorter_encoded_entities_decoded_rs = shorter_encoded_entities
     .iter()
-    .map(|(_, d)| d)
+    .map(|(_, d)| d.as_str())
+    .collect::<Vec<_>>()
     .join(",\n  ");
   let trie_rs = trie_builder.generate("ENTITY", "EntityType");
   format!(
@@ -543,12 +759,12 @@ fn main() {
   let out_dir = var_os("OUT_DIR").unwrap();
   let out_dir = Path::new(&out_dir);
 
-  let html_data: HtmlData =
-    serde_json::from_slice(include_bytes!("html-data_2023013104.0.0.json")).unwrap();
+  let html_data = parse_html_data(include_bytes!("data/html-data_2023013104.0.0.json"));
 
   std::fs::write(out_dir.join("attrs.rs"), gen_attrs_rs(&html_data)).unwrap();
   std::fs::write(out_dir.join("codepoints.rs"), gen_codepoints_rs()).unwrap();
   std::fs::write(out_dir.join("entities.rs"), gen_entities_rs()).unwrap();
 
   println!("cargo:rerun-if-changed=build.rs");
+  println!("cargo:rerun-if-changed=data");
 }

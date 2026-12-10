@@ -1,21 +1,12 @@
 use crate::ast::NodeData;
 use crate::ast::ScriptOrStyleLang;
+use crate::common::search::find_end_tag;
 use crate::parse::content::ParsedContent;
 use crate::parse::Code;
-use aho_corasick::AhoCorasick;
-use aho_corasick::AhoCorasickBuilder;
-use once_cell::sync::Lazy;
-
-static END: Lazy<AhoCorasick> = Lazy::new(|| {
-  AhoCorasickBuilder::new()
-    .ascii_case_insensitive(true)
-    .build(["</script"])
-    .unwrap()
-});
 
 pub fn parse_script_content(code: &mut Code, lang: ScriptOrStyleLang) -> ParsedContent {
-  let (len, closing_tag_omitted) = match END.find(code.as_slice()) {
-    Some(m) => (m.start(), false),
+  let (len, closing_tag_omitted) = match find_end_tag(code.as_slice(), b"script") {
+    Some(m) => (m, false),
     None => (code.rem(), true),
   };
   ParsedContent {
@@ -23,6 +14,26 @@ pub fn parse_script_content(code: &mut Code, lang: ScriptOrStyleLang) -> ParsedC
     children: vec![NodeData::ScriptOrStyleContent {
       code: code.copy_and_shift(len),
       lang,
+    }],
+  }
+}
+
+/// Raw text up to `</name`, or to the end for `plaintext`, kept byte for byte.
+pub fn parse_raw_text_content(code: &mut Code, name: &[u8]) -> ParsedContent {
+  let end = if name == b"plaintext" {
+    None
+  } else {
+    find_end_tag(code.as_slice(), name)
+  };
+  let (len, closing_tag_omitted) = match end {
+    Some(m) => (m, false),
+    None => (code.rem(), true),
+  };
+  ParsedContent {
+    closing_tag_omitted,
+    children: vec![NodeData::ScriptOrStyleContent {
+      code: code.copy_and_shift(len),
+      lang: ScriptOrStyleLang::Data,
     }],
   }
 }

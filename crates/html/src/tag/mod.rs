@@ -1,16 +1,16 @@
-use aho_corasick::AhoCorasick;
-use aho_corasick::AhoCorasickBuilder;
-use once_cell::sync::Lazy;
+use crate::common::search::Searcher;
+use crate::common::search::SearcherBuilder;
+use std::sync::LazyLock;
 
-pub static TAG_TEXTAREA_END: Lazy<AhoCorasick> = Lazy::new(|| {
-  AhoCorasickBuilder::new()
+pub static TAG_TEXTAREA_END: LazyLock<Searcher> = LazyLock::new(|| {
+  SearcherBuilder::new()
     .ascii_case_insensitive(true)
     .build(["</textarea"])
     .unwrap()
 });
 
-pub static TAG_TITLE_END: Lazy<AhoCorasick> = Lazy::new(|| {
-  AhoCorasickBuilder::new()
+pub static TAG_TITLE_END: LazyLock<Searcher> = LazyLock::new(|| {
+  SearcherBuilder::new()
     .ascii_case_insensitive(true)
     .build(["</title"])
     .unwrap()

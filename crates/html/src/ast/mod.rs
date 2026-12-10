@@ -1,5 +1,5 @@
-use ahash::AHashMap;
-use minify_html_common::spec::tag::ns::Namespace;
+use crate::common::spec::tag::ns::Namespace;
+use std::collections::HashMap;
 use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::str::from_utf8;
@@ -74,7 +74,7 @@ pub enum NodeData {
     ended: bool,
   },
   Element {
-    attributes: AHashMap<Vec<u8>, AttrVal>,
+    attributes: HashMap<Vec<u8>, AttrVal>,
     children: Vec<NodeData>,
     // If the source doesn't have a closing tag, then we can't add one, as otherwise output could be longer than source.
     closing_tag: ElementClosingTag,
@@ -84,6 +84,10 @@ pub enum NodeData {
     // If the next text or element sibling is an element, this will be set to its tag name.
     // Otherwise, this will be empty. It should be empty on creation.
     next_sibling_element_name: Vec<u8>,
+    // With template syntax preserved, a start tag holding template code keeps
+    // everything between its name and `>` here, byte for byte, and
+    // `attributes` is empty.
+    raw_attributes: Option<Vec<u8>>,
   },
   Instruction {
     code: Vec<u8>,
@@ -134,6 +138,7 @@ impl Debug for NodeData {
         name,
         namespace,
         next_sibling_element_name,
+        ..
       } => f
         .debug_struct("Element")
         .field("tag", &{

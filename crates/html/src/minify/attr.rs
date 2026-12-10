@@ -1,22 +1,18 @@
+use crate::common::gen::attrs::ATTRS;
+use crate::common::gen::codepoints::DIGIT;
+use crate::common::pattern::Replacer;
+use crate::common::search::MatchKind;
+use crate::common::search::SearcherBuilder;
+use crate::common::spec::script::JAVASCRIPT_MIME_TYPES;
+use crate::common::spec::tag::ns::Namespace;
+use crate::common::whitespace::collapse_whitespace;
+use crate::common::whitespace::left_trim;
+use crate::common::whitespace::remove_all_whitespace;
+use crate::common::whitespace::right_trim;
 use crate::entity::encode::encode_entities;
 use crate::Cfg;
-use aho_corasick::AhoCorasickBuilder;
-use aho_corasick::MatchKind;
-use lightningcss::stylesheet::MinifyOptions;
-use lightningcss::stylesheet::ParserOptions;
-use lightningcss::stylesheet::PrinterOptions;
-use lightningcss::stylesheet::StyleAttribute;
-use minify_html_common::gen::attrs::ATTRS;
-use minify_html_common::gen::codepoints::DIGIT;
-use minify_html_common::pattern::Replacer;
-use minify_html_common::spec::script::JAVASCRIPT_MIME_TYPES;
-use minify_html_common::spec::tag::ns::Namespace;
-use minify_html_common::whitespace::collapse_whitespace;
-use minify_html_common::whitespace::left_trim;
-use minify_html_common::whitespace::remove_all_whitespace;
-use minify_html_common::whitespace::right_trim;
-use once_cell::sync::Lazy;
 use std::str::from_utf8;
+use std::sync::LazyLock;
 
 fn build_double_quoted_replacer() -> Replacer {
   let mut patterns = Vec::<Vec<u8>>::new();
@@ -32,7 +28,7 @@ fn build_double_quoted_replacer() -> Replacer {
   replacements.push(b"&#34".to_vec());
 
   Replacer::new(
-    AhoCorasickBuilder::new()
+    SearcherBuilder::new()
       .match_kind(MatchKind::LeftmostLongest)
       .build(patterns)
       .unwrap(),
@@ -42,9 +38,10 @@ fn build_double_quoted_replacer() -> Replacer {
 
 // To pass validation, entities MUST end with a semicolon.
 fn build_whatwg_double_quoted_replacer() -> Replacer {
-  Replacer::new(AhoCorasickBuilder::new().build([b"\""]).unwrap(), vec![
-    b"&#34;".to_vec(),
-  ])
+  Replacer::new(
+    SearcherBuilder::new().build([b"\""]).unwrap(),
+    vec![b"&#34;".to_vec()],
+  )
 }
 
 fn build_single_quoted_replacer() -> Replacer {
@@ -61,7 +58,7 @@ fn build_single_quoted_replacer() -> Replacer {
   replacements.push(b"&#39".to_vec());
 
   Replacer::new(
-    AhoCorasickBuilder::new()
+    SearcherBuilder::new()
       .match_kind(MatchKind::LeftmostLongest)
       .build(patterns)
       .unwrap(),
@@ -71,9 +68,10 @@ fn build_single_quoted_replacer() -> Replacer {
 
 // To pass validation, entities MUST end with a semicolon.
 fn build_whatwg_single_quoted_replacer() -> Replacer {
-  Replacer::new(AhoCorasickBuilder::new().build([b"'"]).unwrap(), vec![
-    b"&#39;".to_vec(),
-  ])
+  Replacer::new(
+    SearcherBuilder::new().build([b"'"]).unwrap(),
+    vec![b"&#39;".to_vec()],
+  )
 }
 
 // TODO Sync with WHITESPACE definition.
@@ -116,7 +114,7 @@ fn build_unquoted_replacer() -> Replacer {
   replacements.push(b"&GT".to_vec());
 
   Replacer::new(
-    AhoCorasickBuilder::new()
+    SearcherBuilder::new()
       .match_kind(MatchKind::LeftmostLongest)
       .build(patterns)
       .unwrap(),
@@ -191,7 +189,7 @@ fn build_semi_whatwg_unquoted_replacer() -> Replacer {
   replacements.push(b"&GT".to_vec());
 
   Replacer::new(
-    AhoCorasickBuilder::new()
+    SearcherBuilder::new()
       .match_kind(MatchKind::LeftmostLongest)
       .build(patterns)
       .unwrap(),
@@ -233,7 +231,7 @@ fn build_whatwg_unquoted_replacer() -> Replacer {
   replacements.push(b"&gt;".to_vec());
 
   Replacer::new(
-    AhoCorasickBuilder::new()
+    SearcherBuilder::new()
       .match_kind(MatchKind::LeftmostLongest)
       .build(patterns)
       .unwrap(),
@@ -241,16 +239,16 @@ fn build_whatwg_unquoted_replacer() -> Replacer {
   )
 }
 
-static DOUBLE_QUOTED_REPLACER: Lazy<Replacer> = Lazy::new(|| build_double_quoted_replacer());
-static SINGLE_QUOTED_REPLACER: Lazy<Replacer> = Lazy::new(|| build_single_quoted_replacer());
-static UNQUOTED_REPLACER: Lazy<Replacer> = Lazy::new(|| build_unquoted_replacer());
-static SEMI_WHATWG_UNQUOTED_REPLACER: Lazy<Replacer> =
-  Lazy::new(|| build_semi_whatwg_unquoted_replacer());
-static WHATWG_DOUBLE_QUOTED_REPLACER: Lazy<Replacer> =
-  Lazy::new(|| build_whatwg_double_quoted_replacer());
-static WHATWG_SINGLE_QUOTED_REPLACER: Lazy<Replacer> =
-  Lazy::new(|| build_whatwg_single_quoted_replacer());
-static WHATWG_UNQUOTED_REPLACER: Lazy<Replacer> = Lazy::new(|| build_whatwg_unquoted_replacer());
+static DOUBLE_QUOTED_REPLACER: LazyLock<Replacer> = LazyLock::new(build_double_quoted_replacer);
+static SINGLE_QUOTED_REPLACER: LazyLock<Replacer> = LazyLock::new(build_single_quoted_replacer);
+static UNQUOTED_REPLACER: LazyLock<Replacer> = LazyLock::new(build_unquoted_replacer);
+static SEMI_WHATWG_UNQUOTED_REPLACER: LazyLock<Replacer> =
+  LazyLock::new(build_semi_whatwg_unquoted_replacer);
+static WHATWG_DOUBLE_QUOTED_REPLACER: LazyLock<Replacer> =
+  LazyLock::new(build_whatwg_double_quoted_replacer);
+static WHATWG_SINGLE_QUOTED_REPLACER: LazyLock<Replacer> =
+  LazyLock::new(build_whatwg_single_quoted_replacer);
+static WHATWG_UNQUOTED_REPLACER: LazyLock<Replacer> = LazyLock::new(build_whatwg_unquoted_replacer);
 
 pub struct AttrMinifiedValue {
   quoted: bool,
@@ -368,20 +366,33 @@ pub fn minify_attr(
   tag: &[u8],
   // True if element is <meta> and has an attribute `name` equal to `viewport`.
   is_meta_viewport: bool,
+  // True if element is <script> and has a `language` attribute, which
+  // browsers consult only when `type` is absent.
+  is_script_with_language: bool,
   name: &[u8],
   mut value_raw: Vec<u8>,
 ) -> AttrMinified {
   let attr_cfg = ATTRS.get(ns, tag, name);
 
-  let do_not_omit = cfg.keep_input_type_text_attr
+  let do_not_omit = (cfg.keep_input_type_text_attr
     && tag == b"input"
     && name == b"type"
-    && value_raw.eq_ignore_ascii_case(b"text");
+    && value_raw.eq_ignore_ascii_case(b"text"))
+    || (is_script_with_language && name == b"type");
 
   let should_collapse = attr_cfg.filter(|attr| attr.collapse).is_some();
   let should_trim = attr_cfg.filter(|attr| attr.trim).is_some();
   let should_lowercase = attr_cfg.filter(|attr| attr.case_insensitive).is_some();
-  let is_boolean = attr_cfg.filter(|attr| attr.boolean).is_some();
+  // Drop the value only when it carries nothing: empty or the attribute's own
+  // name (and `anonymous`, the empty value's meaning, for `crossorigin`).
+  // Other values matter: `hidden=until-found`, `crossorigin=use-credentials`,
+  // and template bindings frameworks read, such as `hidden="[[x]]"`.
+  let is_boolean = (attr_cfg.filter(|attr| attr.boolean).is_some()
+    || (ns == Namespace::Html && name == b"hidden")
+    || name == b"crossorigin")
+    && (value_raw.is_empty()
+      || value_raw.eq_ignore_ascii_case(name)
+      || (name == b"crossorigin" && value_raw.eq_ignore_ascii_case(b"anonymous")));
   // An attribute can have both redundant_if_empty and default_value, which means it has two default values: "" and default_value.
   let redundant_if_empty = attr_cfg.filter(|attr| attr.redundant_if_empty).is_some();
   let default_value = attr_cfg.and_then(|attr| attr.default_value);
@@ -400,24 +411,10 @@ pub fn minify_attr(
   };
 
   if name == b"style" && cfg.minify_css {
-    let result = match StyleAttribute::parse(
-      from_utf8(&value_raw).expect("`style` attribute value contains non-UTF-8"),
-      ParserOptions::default(),
-    ) {
-      Ok(mut sty) => {
-        sty.minify(MinifyOptions::default());
-        let mut popt = PrinterOptions::default();
-        popt.minify = true;
-        match sty.to_css(popt) {
-          Ok(out) => Some(out.code),
-          // TODO Collect error as warning.
-          Err(_err) => None,
-        }
-      }
-      // TODO Collect error as warning.
-      Err(_err) => None,
-    };
-    if let Some(min) = result {
+    if let Some(min) = from_utf8(&value_raw)
+      .ok()
+      .and_then(fastmin_css::minify_declarations)
+    {
       value_raw = min.into_bytes();
     };
   }
@@ -432,7 +429,8 @@ pub fn minify_attr(
       || default_value.filter(|dv| dv == &value_raw).is_some()
       || (tag == b"script"
         && name == b"type"
-        && JAVASCRIPT_MIME_TYPES.contains(value_raw.as_slice())))
+        // Browsers strip whitespace before matching; a blank type is not JavaScript.
+        && JAVASCRIPT_MIME_TYPES.contains(value_raw.trim_ascii())))
   {
     return AttrMinified::Redundant;
   };

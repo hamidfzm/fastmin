@@ -1,13 +1,13 @@
 use crate::ast::NodeData;
 use crate::ast::RcdataContentType;
+use crate::common::search::find_end_tag;
 use crate::entity::decode::decode_entities;
 use crate::parse::content::ParsedContent;
 use crate::parse::Code;
-use crate::tag::TAG_TITLE_END;
 
 pub fn parse_title_content(code: &mut Code) -> ParsedContent {
-  let (len, closing_tag_omitted) = match TAG_TITLE_END.find(code.as_slice()) {
-    Some(m) => (m.start(), false),
+  let (len, closing_tag_omitted) = match find_end_tag(code.as_slice(), b"title") {
+    Some(m) => (m, false),
     None => (code.rem(), true),
   };
   ParsedContent {

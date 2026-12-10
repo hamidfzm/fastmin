@@ -1,17 +1,17 @@
-use aho_corasick::AhoCorasick;
-use aho_corasick::AhoCorasickBuilder;
-use aho_corasick::MatchKind;
-use memchr::memchr;
-use minify_html_common::gen::codepoints::ALPHANUMERIC_OR_EQUALS;
-use minify_html_common::gen::entities::EntityType;
-use minify_html_common::gen::entities::ENTITY;
-use minify_html_common::gen::entities::SHORTER_ENCODED_ENTITIES_DECODED;
-use minify_html_common::gen::entities::SHORTER_ENCODED_ENTITIES_ENCODED;
-use minify_html_common::pattern::TrieNodeMatch;
-use once_cell::sync::Lazy;
+use crate::common::gen::codepoints::ALPHANUMERIC_OR_EQUALS;
+use crate::common::gen::entities::EntityType;
+use crate::common::gen::entities::ENTITY;
+use crate::common::gen::entities::SHORTER_ENCODED_ENTITIES_DECODED;
+use crate::common::gen::entities::SHORTER_ENCODED_ENTITIES_ENCODED;
+use crate::common::pattern::TrieNodeMatch;
+use crate::common::search::memchr;
+use crate::common::search::MatchKind;
+use crate::common::search::Searcher;
+use crate::common::search::SearcherBuilder;
+use std::sync::LazyLock;
 
-static SHORTER_ENCODED_ENTITIES_ENCODED_SEARCHER: Lazy<AhoCorasick> = Lazy::new(|| {
-  AhoCorasickBuilder::new()
+static SHORTER_ENCODED_ENTITIES_ENCODED_SEARCHER: LazyLock<Searcher> = LazyLock::new(|| {
+  SearcherBuilder::new()
     .match_kind(MatchKind::LeftmostLongest)
     .build(SHORTER_ENCODED_ENTITIES_DECODED)
     .unwrap()
@@ -65,6 +65,20 @@ pub fn encode_entities(
       code = &code[end..];
     };
   }
-  SHORTER_ENCODED_ENTITIES_ENCODED_SEARCHER
-    .replace_all_bytes(&res, SHORTER_ENCODED_ENTITIES_ENCODED)
+  let res = SHORTER_ENCODED_ENTITIES_ENCODED_SEARCHER
+    .replace_all_bytes(&res, SHORTER_ENCODED_ENTITIES_ENCODED);
+  // The input's line endings are normalised before parsing, so a carriage
+  // return here came from a character reference; written raw, a browser
+  // would read it as a line feed.
+  if !res.contains(&b'\r') {
+    return res;
+  };
+  let mut out = Vec::with_capacity(res.len() + 8);
+  for c in res {
+    match c {
+      b'\r' => out.extend_from_slice(b"&#13;"),
+      c => out.push(c),
+    };
+  }
+  out
 }

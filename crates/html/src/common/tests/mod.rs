@@ -10,11 +10,18 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   t.insert(b"<a>   \n&#32;   </A>", b"<a> </a>");
 
   // collapse and trim whitespace
-  t.insert(b"<label>   \n&#32;   </label>", b"<label></label>");
-  t.insert(b"<label>   \n&#32;a   </label>", b"<label>a</label>");
-  t.insert(b"<label>   \n&#32;a   b   </label>", b"<label>a b</label>");
+  // `<label>` is inline: whitespace at its edges renders (upstream trimmed it).
+  t.insert(b"<label>   \n&#32;   </label>", b"<label> </label>");
+  t.insert(b"<label>   \n&#32;a   </label>", b"<label> a </label>");
+  t.insert(
+    b"<label>   \n&#32;a   b   </label>",
+    b"<label> a b </label>",
+  );
   // Tag names should be case insensitive.
-  t.insert(b"<lAbEL>   \n&#32;a   b   </LABel>", b"<label>a b</label>");
+  t.insert(
+    b"<lAbEL>   \n&#32;a   b   </LABel>",
+    b"<label> a b </label>",
+  );
 
   // collapse destroy whole and trim whitespace
   t.insert(b"<ul>   \n&#32;   </ul>", b"<ul></ul>");
@@ -202,29 +209,33 @@ pub fn create_common_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   t.insert(b"<svg><path D='  \n \n  ' /></svg>", b"<svg><path/></svg>");
 
   // boolean attr value removal
-  t.insert(b"<div hidden=\"true\"></div>", b"<div hidden></div>");
-  t.insert(b"<div hidden=\"false\"></div>", b"<div hidden></div>");
-  t.insert(b"<div hidden=\"1\"></div>", b"<div hidden></div>");
-  t.insert(b"<div hidden=\"0\"></div>", b"<div hidden></div>");
-  t.insert(b"<div hidden=\"abc\"></div>", b"<div hidden></div>");
+  // Only empty or self-named values are dropped; others may be read by scripts.
+  t.insert(b"<div hidden=\"true\"></div>", b"<div hidden=true></div>");
+  t.insert(b"<div hidden=\"false\"></div>", b"<div hidden=false></div>");
+  t.insert(b"<div hidden=\"1\"></div>", b"<div hidden=1></div>");
+  t.insert(b"<div hidden=\"0\"></div>", b"<div hidden=0></div>");
+  t.insert(b"<div hidden=\"abc\"></div>", b"<div hidden=abc></div>");
+  t.insert(b"<div hidden=\"HIDDEN\"></div>", b"<div hidden></div>");
   t.insert(b"<div hidden=\"\"></div>", b"<div hidden></div>");
   t.insert(b"<div hidden></div>", b"<div hidden></div>");
   // Attribute names should be case insensitive.
-  t.insert(b"<div HIDden=\"true\"></div>", b"<div hidden></div>");
+  t.insert(b"<div HIDden=\"true\"></div>", b"<div hidden=true></div>");
 
   // empty attr removal
   t.insert(b"<div lang=\"  \"></div>", b"<div lang=\"  \"></div>");
-  t.insert(b"<div lang=\"\"></div>", b"<div></div>");
-  t.insert(b"<div lang=''></div>", b"<div></div>");
-  t.insert(b"<div lang=></div>", b"<div></div>");
-  t.insert(b"<div lang></div>", b"<div></div>");
+  // `lang=""` means "unknown language" and stops inheritance (upstream dropped it).
+  t.insert(b"<div lang=\"\"></div>", b"<div lang></div>");
+  t.insert(b"<div lang=''></div>", b"<div lang></div>");
+  t.insert(b"<div lang=></div>", b"<div lang></div>");
+  t.insert(b"<div lang></div>", b"<div lang></div>");
 
   // default attr value removal
-  t.insert(b"<a target=\"_self\"></a>", b"<a></a>");
-  t.insert(b"<a target='_self'></a>", b"<a></a>");
-  t.insert(b"<a target=_self></a>", b"<a></a>");
+  // `<base target>` changes the default, so an explicit `_self` must stay.
+  t.insert(b"<a target=\"_self\"></a>", b"<a target=_self></a>");
+  t.insert(b"<a target='_self'></a>", b"<a target=_self></a>");
+  t.insert(b"<a target=_self></a>", b"<a target=_self></a>");
   // Attribute names should be case insensitive.
-  t.insert(b"<a taRGET='_self'></a>", b"<a></a>");
+  t.insert(b"<a taRGET='_self'></a>", b"<a target=_self></a>");
 
   // script type attr value removal
   t.insert(
@@ -422,7 +433,7 @@ pub fn create_common_css_test_data() -> HashMap<&'static [u8], &'static [u8]> {
   // style element minification
   t.insert(
     b"<style>div { color: yellow }</style>",
-    b"<style>div{color:#ff0}</style>",
+    b"<style>div{color:yellow}</style>",
   );
 
   t
@@ -457,7 +468,8 @@ pub fn create_common_js_test_data() -> HashMap<&'static [u8], &'static [u8]> {
             let a = 1;
         </script>
     "#,
-    b"<script>// This is a comment.\nlet a=1;</script>",
+    // Comments are removed; upstream's engine kept this one.
+    b"<script>let a=1;</script>",
   );
 
   // js minification unintentional closing tag

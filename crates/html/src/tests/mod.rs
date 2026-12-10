@@ -1,35 +1,35 @@
 use crate::cfg::Cfg;
+use crate::common::tests::create_common_css_test_data;
+use crate::common::tests::create_common_js_test_data;
+use crate::common::tests::create_common_noncompliant_test_data;
+use crate::common::tests::create_common_test_data;
 use crate::minify;
-use minify_html_common::tests::create_common_css_test_data;
-use minify_html_common::tests::create_common_js_test_data;
-use minify_html_common::tests::create_common_noncompliant_test_data;
-use minify_html_common::tests::create_common_test_data;
 use std::str::from_utf8;
 
-pub fn eval_with_cfg(src: &'static [u8], expected: &'static [u8], cfg: &Cfg) {
-  let min = minify(&src, cfg);
+pub fn eval_with_cfg(src: &[u8], expected: &[u8], cfg: &Cfg) {
+  let min = minify(src, cfg);
   assert_eq!(from_utf8(&min).unwrap(), from_utf8(expected).unwrap(),);
 }
 
-pub fn eval_with_noncompliant(src: &'static [u8], expected: &'static [u8]) {
+pub fn eval_with_noncompliant(src: &[u8], expected: &[u8]) {
   let mut cfg = Cfg::new();
   cfg.enable_possibly_noncompliant();
   eval_with_cfg(src, expected, &cfg)
 }
 
-pub fn eval_with_js_min(src: &'static [u8], expected: &'static [u8]) -> () {
+pub fn eval_with_js_min(src: &[u8], expected: &[u8]) {
   let mut cfg = Cfg::new();
   cfg.minify_js = true;
   eval_with_cfg(src, expected, &cfg);
 }
 
-pub fn eval_with_css_min(src: &'static [u8], expected: &'static [u8]) -> () {
+pub fn eval_with_css_min(src: &[u8], expected: &[u8]) {
   let mut cfg = Cfg::new();
   cfg.minify_css = true;
   eval_with_cfg(src, expected, &cfg);
 }
 
-pub fn eval(src: &'static [u8], expected: &'static [u8]) {
+pub fn eval(src: &[u8], expected: &[u8]) {
   let mut cfg = Cfg::new();
   // Most common tests assume the following minifications aren't done.
   cfg.keep_html_and_head_opening_tags = true;
@@ -38,7 +38,7 @@ pub fn eval(src: &'static [u8], expected: &'static [u8]) {
 }
 
 // NOTE: This is different to `eval` as that enables `keep_html_and_head_opening_tags`.
-fn eval_without_keep_html_head(src: &'static [u8], expected: &'static [u8]) -> () {
+fn eval_without_keep_html_head(src: &[u8], expected: &[u8]) {
   eval_with_cfg(src, expected, &Cfg::new());
 }
 
@@ -61,16 +61,20 @@ fn test_common() {
 #[test]
 fn test_keep_ssi_comments() {
   eval(b"<!--#include >", b"");
-  let mut cfg = Cfg::default();
-  cfg.keep_ssi_comments = true;
+  let cfg = Cfg {
+    keep_ssi_comments: true,
+    ..Cfg::default()
+  };
   eval_with_cfg(b"<!--#include >", b"<!--#include >", &cfg);
 }
 
 #[test]
 fn test_keep_input_type_text_attr() {
   eval(b"<input type=\"text\">", b"<input>");
-  let mut cfg = Cfg::default();
-  cfg.keep_input_type_text_attr = true;
+  let cfg = Cfg {
+    keep_input_type_text_attr: true,
+    ..Cfg::default()
+  };
   eval_with_cfg(b"<input type=\"TExt\">", b"<input type=text>", &cfg);
 }
 
@@ -80,8 +84,10 @@ fn test_preserve_template_brace_syntax() {
     b"<p> {{   hello    world! %}  {%}{#} echo '  </p><P><script>  let x = 1; //'  }} </p>",
     b"<p>{{ hello world! %} {%}{#} echo '<p><script>let x=1;",
   );
-  let mut cfg = Cfg::default();
-  cfg.preserve_brace_template_syntax = true;
+  let cfg = Cfg {
+    preserve_brace_template_syntax: true,
+    ..Cfg::default()
+  };
   eval_with_cfg(
     b"<p> {{   hello    world! %}  {%}{#} echo '  </p><P><script>  let x = 1; //'  }} </p>",
     b"<p>{{   hello    world! %}  {%}{#} echo '  </p><P><script>  let x = 1; //'  }}",
@@ -101,8 +107,10 @@ fn test_preserve_template_brace_syntax() {
 
 #[test]
 fn test_preserve_template_chevron_percent_syntax() {
-  let mut cfg = Cfg::default();
-  cfg.preserve_chevron_percent_template_syntax = true;
+  let cfg = Cfg {
+    preserve_chevron_percent_template_syntax: true,
+    ..Cfg::default()
+  };
   eval_with_cfg(
     b"<p> <%   hello    world! #}  {#}{# echo '  </p><P><script>  let x = 1; //'  %> </p>",
     b"<p><%   hello    world! #}  {#}{# echo '  </p><P><script>  let x = 1; //'  %>",
@@ -142,7 +150,8 @@ fn test_parsing_extra_head_tag() {
   // `<head>` gets implicitly closed by `<body>`, so any following `</head>` should be ignored. (They should be anyway, since `</head>` would not be a valid closing tag.)
   eval(
     b"<html><head><body><label> </head> </label>",
-    b"<html><head><body><label></label>",
+    // `<label>` is inline, so its whitespace-only content renders as a space.
+    b"<html><head><body><label> </label>",
   );
 }
 
@@ -167,15 +176,45 @@ fn test_removal_of_html_and_head_opening_tags() {
 
 #[test]
 fn test_unmatched_closing_tag() {
-  eval(b"Hello</p>Goodbye", b"HelloGoodbye");
-  eval(b"Hello<br></br>Goodbye", b"Hello<br>Goodbye");
-  eval(b"<div>Hello</p>Goodbye", b"<div>HelloGoodbye");
-  eval(b"<ul><li>a</p>", b"<ul><li>a");
-  eval(b"<ul><li><rt>a</p>", b"<ul><li><rt>a");
+  // Browsers create an empty <p> for a stray </p> and treat </br> as <br>
+  // (upstream dropped both). Every output here was checked in Chromium.
+  eval(b"Hello</p>Goodbye", b"Hello<p></p>Goodbye");
+  eval(b"Hello<br></br>Goodbye", b"Hello<br><br>Goodbye");
+  eval(b"<div>Hello</p>Goodbye", b"<div>Hello<p></p>Goodbye");
+  eval(b"<ul><li>a</p>", b"<ul><li>a<p>");
+  eval(b"<ul><li><rt>a</p>", b"<ul><li><rt>a<p></p>");
   eval(
     b"<html><head><body><ul><li><rt>a</p>",
-    b"<html><head><body><ul><li><rt>a",
+    b"<html><head><body><ul><li><rt>a<p></p>",
   );
+  eval(b"<p><div>x</div></p>", b"<p><div>x</div><p>");
+  // An end tag closes the open ancestor it names.
+  eval(b"<div><span>a</div>b", b"<div><span>a</div>b");
+  eval(b"<p><span>a<div>b</div>c", b"<p><span>a<div>b</div>c");
+  eval(b"<ul><li><span>a<li>b</ul>", b"<ul><li><span>a<li>b</ul>");
+  eval(
+    b"<table><tr><td><b>x</td><td>y</td></tr></table>",
+    b"<table><tr><td><b>x<td>y</table>",
+  );
+  // `<` only opens a tag before a letter, and tag names run to whitespace, `/` or `>`.
+  eval(b"<p>1 <2 and 3> 4</p>", b"<p>1 <2 and 3> 4");
+  eval(b"<my_tag a=1>x</my_tag>", b"<my_tag a=1>x</my_tag>");
+}
+
+// Nesting browsers repair with the adoption agency algorithm and friends is
+// not modelled, so the input comes back unchanged instead of changed.
+#[test]
+fn test_unsupported_nesting_is_kept_as_is() {
+  for src in [
+    &b"<p><b>a<div>b</div>c"[..],
+    b"<div><b>a</div>b",
+    b"<b>a<p>b</b>c</p>",
+    b"<body><body class=x>y",
+    b"<form><div></form>x",
+    b"<h1>a</h2>b",
+  ] {
+    eval(src, src);
+  }
 }
 
 #[test]
@@ -227,8 +266,276 @@ fn test_viewport_attr_minification() {
 fn test_style_attr_minification() {
   eval_with_css_min(
     br#"<div style="color: yellow;"></div>"#,
-    br#"<div style=color:#ff0></div>"#,
+    // Named colors are kept; upstream's lightningcss rewrote them.
+    br#"<div style=color:yellow></div>"#,
   );
   // `style` attributes are removed if fully minified away.
   eval_with_css_min(br#"<div style="  /*  */   "></div>"#, br#"<div></div>"#);
+}
+
+// Upstream minify-html 0.18.1 changed the meaning of these attributes; each
+// case was reproduced against the published package before fixing.
+#[test]
+fn test_attribute_meaning_is_kept() {
+  for (src, expected) in [
+    // An empty sandbox applies every restriction; dropping it unsandboxes the frame.
+    (&b"<iframe sandbox src=x></iframe>"[..], &b"<iframe sandbox src=x></iframe>"[..]),
+    (b"<iframe sandbox=\"\" src=x></iframe>", b"<iframe sandbox src=x></iframe>"),
+    (b"<script crossorigin=use-credentials src=a.js></script>", b"<script crossorigin=use-credentials src=a.js></script>"),
+    (b"<div hidden=until-found>x</div>", b"<div hidden=until-found>x</div>"),
+    (b"<input type=file capture=environment>", b"<input capture=environment type=file>"),
+    (b"<input type=checkbox name=a value=\"\">", b"<input name=a type=checkbox value>"),
+    (b"<img referrerpolicy=no-referrer-when-downgrade src=a>", b"<img referrerpolicy=no-referrer-when-downgrade src=a>"),
+    (b"<base target=_blank><a href=x target=_self>x</a>", b"<base target=_blank><a href=x target=_self>x</a>"),
+    (b"<form action=/x><button formaction=\"\">go</button></form>", b"<form action=/x><button formaction>go</button></form>"),
+    (
+      b"<form enctype=multipart/form-data><button formenctype=application/x-www-form-urlencoded>go</button></form>",
+      b"<form enctype=multipart/form-data><button formenctype=application/x-www-form-urlencoded>go</button></form>",
+    ),
+    (b"<form id=f><input form=\"\" name=q></form>", b"<form id=f><input form name=q></form>"),
+    (b"<label for=\"\">x <input></label>", b"<label for>x <input></label>"),
+    (b"<input pattern=\"\">", b"<input pattern>"),
+    (b"<p lang=\"\">x</p>", b"<p lang>x"),
+    (b"<p title=\"\">x</p>", b"<p title>x"),
+    (b"<script src=\"\">alert(1)</script>", b"<script src>alert(1)</script>"),
+    (b"<iframe srcdoc=\"\" src=x></iframe>", b"<iframe src=x srcdoc></iframe>"),
+    // Whitespace between inline siblings renders; next to a block it does not.
+    (b"<div><span>a</span> <span>b</span></div>", b"<div><span>a</span> <span>b</span></div>"),
+    (b"<body><a>x</a>\n<a>y</a></body>", b"<body><a>x</a> <a>y</a>"),
+    (b"<form><input> <input></form>", b"<form><input> <input></form>"),
+    (b"<div> <p>a</p> <span>b</span> </div>", b"<div><p>a</p><span>b</span></div>"),
+    (b"<span>a <div>b</div> c</span>", b"<span>a <div>b</div> c</span>"),
+    (b"x<label> y </label>z", b"x<label> y </label>z"),
+    (b"<a>x</a> <script></script> <a>y</a>", b"<a>x</a> <script></script><a>y</a>"),
+    // Whitespace runs split by comments collapse into one; trimming crosses comments.
+    (b"<p><!----> <!----> <!----> <!----></p>", b"<p>"),
+    (b"<p>a <!----> b</p>", b"<p>a  b"),
+    (b"<svg><text>a <textPath> b </textPath></text></svg>", b"<svg><text>a <textpath> b </textpath></text></svg>"),
+    (b"<svg><foreignObject><p>a <b>b</b> c</p></foreignObject></svg>", // `</foreignObject>` does not close an open <p>, so `</p>` stays.
+    b"<svg><foreignobject><p>a <b>b</b> c</p></foreignobject></svg>"),
+    // Browsers keep the first of duplicate attributes.
+    (b"<a href=first href=second>x</a>", b"<a href=first>x</a>"),
+    (b"<p class=a CLASS=b>x</p>", b"<p class=a>x"),
+    // Still minified: genuinely redundant or boolean.
+    (b"<input type=text disabled=disabled>", b"<input disabled>"),
+    (b"<div hidden=hidden crossorigin=anonymous></div>", b"<div crossorigin hidden></div>"),
+    (b"<div hidden=UNTIL-FOUND></div>", b"<div hidden=UNTIL-FOUND></div>"),
+    (b"<img crossorigin=USE-CREDENTIALS>", b"<img crossorigin=USE-CREDENTIALS>"),
+    (b"<form method=get></form>", b"<form></form>"),
+  ] {
+    eval_with_cfg(src, expected, &Cfg::new());
+  }
+}
+
+// Parsing differences from browsers that upstream minify-html 0.18.1 had.
+#[test]
+fn test_parses_like_a_browser() {
+  let mut cfg = Cfg::new();
+  cfg.minify_js = true;
+  cfg.minify_css = true;
+  for (src, expected) in [
+    // Raw text: kept byte for byte, entities and tags included.
+    (
+      &b"<xmp> <b>  a &amp; </b> </xmp>"[..],
+      &b"<xmp> <b>  a &amp; </b> </xmp>"[..],
+    ),
+    (
+      b"<iframe> a  &amp; </iframe>",
+      b"<iframe> a  &amp; </iframe>",
+    ),
+    (
+      b"<noembed> <b>x</b> </noembed>",
+      b"<noembed> <b>x</b> </noembed>",
+    ),
+    (
+      b"<plaintext> a </b>  &amp; b",
+      b"<plaintext> a </b>  &amp; b",
+    ),
+    (
+      b"<listing>\n\n a   b</listing>",
+      b"<listing>\n\n a   b</listing>",
+    ),
+    // An end tag needs whitespace, `/` or `>` after its name.
+    (
+      b"<script type=text/plain>x='</scriptx>'</script>",
+      b"<script type=text/plain>x='</scriptx>'</script>",
+    ),
+    (
+      b"<textarea></textareax> a</textarea>",
+      b"<textarea>&lt;/textareax> a</textarea>",
+    ),
+    // Script types: trimmed, case-insensitive, `language`, and non-JS types kept verbatim.
+    (
+      b"<script type=\" TEXT/JavaScript \">let  a = 1</script>",
+      b"<script>let a=1</script>",
+    ),
+    (
+      b"<script type=\"text/javascript; charset=utf-8\">let  a</script>",
+      b"<script type=\"text/javascript; charset=utf-8\">let  a</script>",
+    ),
+    (
+      b"<script language=vbscript>a  b</script>",
+      b"<script language=vbscript>a  b</script>",
+    ),
+    (
+      b"<script type=\"  \">a  b</script>",
+      b"<script type=\"  \">a  b</script>",
+    ),
+    // SVG <script> and <style> contents are markup to the browser: keep them.
+    (
+      b"<svg><script>if (a < b) f()</script></svg>",
+      b"<svg><script>if (a < b) f()</script></svg>",
+    ),
+    (
+      b"<svg><style>a { b : c }</style></svg>",
+      b"<svg><style>a { b : c }</style></svg>",
+    ),
+  ] {
+    eval_with_cfg(src, expected, &cfg);
+  }
+}
+
+#[test]
+fn test_deep_nesting_is_kept_as_is() {
+  use crate::parse::element::MAX_DEPTH;
+  // Upstream overflowed the stack around 11k levels and killed the process.
+  // The deepest accepted input must fit in a 384 KiB stack in release builds.
+  let stack = if cfg!(debug_assertions) {
+    8 << 20
+  } else {
+    384 << 10
+  };
+  let run = || {
+    for depth in [MAX_DEPTH, 100_000] {
+      let src = [&b"<div>".repeat(depth)[..], b"x"].concat();
+      eval(&src, &src);
+    }
+    let src = [&b"<div>".repeat(MAX_DEPTH - 1)[..], b" x "].concat();
+    let expected = [&b"<div>".repeat(MAX_DEPTH - 1)[..], b"x"].concat();
+    eval(&src, &expected);
+  };
+  std::thread::Builder::new()
+    .stack_size(stack)
+    .spawn(run)
+    .unwrap()
+    .join()
+    .unwrap();
+}
+
+#[test]
+fn test_doctype_that_selects_quirks_mode_is_kept() {
+  // Upstream wrote `<!doctype html>` for these, switching quirks mode off.
+  for src in [
+    &b"<!DOCTYPE>x"[..],
+    b"<!doctype html5>x",
+    b"<!DOCTYPE htmlx>x",
+    b"<!DOCTYPE>",
+  ] {
+    eval(src, src);
+  }
+  eval(b"<!DOCTYPE HTML >x", b"<!doctype html>x");
+}
+
+#[test]
+fn test_boolean_attribute_values_are_dropped_only_when_empty_or_own_name() {
+  eval(
+    b"<input checked=CHECKED disabled=\"\">",
+    b"<input checked disabled>",
+  );
+  eval(
+    b"<script crossorigin=anonymous></script>",
+    b"<script crossorigin></script>",
+  );
+  // Framework bindings read these values.
+  eval(
+    b"<div hidden=\"[[tabsHidden]]\"></div>",
+    b"<div hidden=[[tabsHidden]]></div>",
+  );
+  eval(
+    b"<select disabled=\"{{ locked }}\"></select>",
+    b"<select disabled=\"{{ locked }}\"></select>",
+  );
+}
+
+#[test]
+fn test_text_that_css_does_not_collapse() {
+  // CSS draws a form feed; it is not collapsible whitespace.
+  eval(b"<p>a \x0c\n b</p>", b"<p>a \x0c b");
+  // Line endings are normalised as browsers do; a CR from a character
+  // reference must stay a reference, or it would be read back as LF.
+  eval(b"<pre>a\r\nb\rc</pre>", b"<pre>a\nb\nc</pre>");
+  eval(b"<pre>&#13;x</pre>", b"<pre>&#13;x</pre>");
+  eval(
+    b"<div title=\"a&#13;b\"></div>",
+    b"<div title=a&#13;b></div>",
+  );
+}
+
+#[test]
+fn test_table_rows_the_browser_creates_are_kept_as_is() {
+  // `</tr>` closes the row the browser made for the first `<td>`.
+  let src = b"<table><td>a</td></tr><td>b</td></table>";
+  eval(src, src);
+}
+
+#[test]
+fn test_head_ends_where_browsers_end_it() {
+  // Text or a body element in the head closes it; what follows is body
+  // content, so whitespace between inline elements there is kept.
+  eval(
+    b"<html><head><title>t</title>{% a %} <b>x</b> <i>y</i></head><body>z",
+    b"<html><head><title>t</title>{% a %} <b>x</b> <i>y</i><body>z",
+  );
+  eval(
+    b"<html><head><meta charset=utf-8><div>a</div> <span>b</span></head>",
+    b"<html><head><meta charset=utf-8><div>a</div><span>b</span>",
+  );
+  eval(
+    b"<html><head> <title>t</title> </head>",
+    b"<html><head><title>t</title>",
+  );
+}
+
+#[test]
+fn test_template_code_in_script_and_style_is_kept() {
+  let cfg = Cfg {
+    minify_js: true,
+    minify_css: true,
+    preserve_brace_template_syntax: true,
+    ..Cfg::default()
+  };
+  eval_with_cfg(
+    b"<script>var a = {{ x | tojson }};</script>",
+    b"<script>var a = {{ x | tojson }};</script>",
+    &cfg,
+  );
+  eval_with_cfg(
+    b"<style>a { color: {{ c }} }</style>",
+    b"<style>a { color: {{ c }} }</style>",
+    &cfg,
+  );
+  eval_with_cfg(
+    b"<script>var a = 1 ;</script>",
+    b"<script>var a=1;</script>",
+    &cfg,
+  );
+}
+
+#[test]
+fn test_content_after_closed_body_is_kept_as_is() {
+  // Browsers append it to the body, so the space before it must stay.
+  for src in [
+    &b"<html><body>a\n</body></html>\nb"[..],
+    b"<html><body>a\n</body>\nb</html>",
+    b"<body>a </body><p>b",
+    b"<html><body>a</body></html><script>x()</script>",
+  ] {
+    eval(src, src);
+  }
+  // Comments and whitespace there are fine.
+  eval(
+    b"<html><body>a</body></html>\n<!-- c -->\n",
+    b"<html><body>a",
+  );
+  eval(b"<html><body>a </body> </html> ", b"<html><body>a");
 }

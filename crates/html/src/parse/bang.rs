@@ -1,6 +1,6 @@
 use crate::ast::NodeData;
+use crate::common::search::memchr;
 use crate::parse::Code;
-use memchr::memchr;
 
 pub fn parse_bang(code: &mut Code) -> NodeData {
   debug_assert!(code.as_slice().starts_with(b"<!"));

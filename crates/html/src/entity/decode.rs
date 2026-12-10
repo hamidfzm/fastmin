@@ -13,16 +13,16 @@
 // - For a numeric entity, browsers actually consume an unlimited amount of digits, but decode to 0xFFFD if not a valid
 //   Unicode Scalar Value.
 
-use memchr::memchr;
-use minify_html_common::gen::codepoints::Lookup;
-use minify_html_common::gen::codepoints::ALPHANUMERIC_OR_EQUALS;
-use minify_html_common::gen::codepoints::DIGIT;
-use minify_html_common::gen::codepoints::HEX_DIGIT;
-use minify_html_common::gen::codepoints::LOWER_HEX_ALPHA;
-use minify_html_common::gen::codepoints::UPPER_HEX_ALPHA;
-use minify_html_common::gen::entities::EntityType;
-use minify_html_common::gen::entities::ENTITY;
-use minify_html_common::pattern::TrieNodeMatch;
+use crate::common::gen::codepoints::Lookup;
+use crate::common::gen::codepoints::ALPHANUMERIC_OR_EQUALS;
+use crate::common::gen::codepoints::DIGIT;
+use crate::common::gen::codepoints::HEX_DIGIT;
+use crate::common::gen::codepoints::LOWER_HEX_ALPHA;
+use crate::common::gen::codepoints::UPPER_HEX_ALPHA;
+use crate::common::gen::entities::EntityType;
+use crate::common::gen::entities::ENTITY;
+use crate::common::pattern::TrieNodeMatch;
+use crate::common::search::memchr;
 use std::char::from_u32;
 
 enum Decoded {

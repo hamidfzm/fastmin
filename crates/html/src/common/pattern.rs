@@ -1,4 +1,4 @@
-use aho_corasick::AhoCorasick;
+use crate::common::search::Searcher;
 
 // Can't use pub const fn constructor due to Copy trait, so allow directly creating struct publicly for now.
 pub struct TrieNode<V: 'static + Copy> {
@@ -69,12 +69,12 @@ impl<V: 'static + Copy> TrieNode<V> {
 }
 
 pub struct Replacer {
-  searcher: AhoCorasick,
+  searcher: Searcher,
   replacements: Vec<Vec<u8>>,
 }
 
 impl Replacer {
-  pub fn new(searcher: AhoCorasick, replacements: Vec<Vec<u8>>) -> Replacer {
+  pub fn new(searcher: Searcher, replacements: Vec<Vec<u8>>) -> Replacer {
     Replacer {
       searcher,
       replacements,

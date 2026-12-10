@@ -18,11 +18,11 @@ pub struct Cfg {
   pub keep_input_type_text_attr: bool,
   /// Keep SSI comments.
   pub keep_ssi_comments: bool,
-  /// Minify CSS in `<style>` tags and `style` attributes using [https://github.com/parcel-bundler/lightningcss](lightningcss).
+  /// Minify CSS in `<style>` tags and `style` attributes using the built-in `fastmin-css` minifier.
   pub minify_css: bool,
   /// Minify DOCTYPEs. Minified DOCTYPEs may not be spec compliant, but will still be parsed correctly by almost all browsers.
   pub minify_doctype: bool,
-  /// Minify JavaScript in `<script>` tags using [minify-js](https://github.com/wilsonzlin/minify-js).
+  /// Minify JavaScript in `<script>` tags using the built-in `fastmin-js` minifier (comments and whitespace only).
   pub minify_js: bool,
   /// When `{{`, `{#`, or `{%` are seen in content, all source code until the subsequent matching closing `}}`, `#}`, or `%}` respectively gets piped through untouched.
   pub preserve_brace_template_syntax: bool,
@@ -35,6 +35,16 @@ pub struct Cfg {
 }
 
 impl Cfg {
+  /// Whether `code` holds template syntax that an option says to keep. Such
+  /// script and style bodies are not minified: they are not CSS or
+  /// JavaScript until the template is rendered.
+  pub(crate) fn has_template_syntax(&self, code: &[u8]) -> bool {
+    code.windows(2).any(|w| {
+      (self.preserve_brace_template_syntax && matches!(w, b"{{" | b"{%" | b"{#"))
+        || (self.preserve_chevron_percent_template_syntax && w == b"<%")
+    })
+  }
+
   pub fn new() -> Cfg {
     Cfg::default()
   }
