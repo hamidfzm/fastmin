@@ -1,7 +1,6 @@
 [build-system]
-requires = []
-build-backend = "fastmin_build"
-backend-path = ["tools"]
+requires = ["maturin>=1.16,<2.0"]
+build-backend = "maturin"
 
 [project]
 name = "fastmin"
@@ -19,3 +18,9 @@ classifiers = [
     "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
     "Topic :: Text Processing :: Markup :: HTML",
 ]
+
+[tool.maturin]
+manifest-path = "crates/python/Cargo.toml"
+python-source = "python"
+module-name = "fastmin._fastmin"
+exclude = ["**/__pycache__", "**/*.pyc"]
