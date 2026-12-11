@@ -1,6 +1,6 @@
 # fastmin
 
-Fast HTML, CSS and JavaScript minifier written in Rust, for Python. No dependencies at runtime or at build time beyond a Rust toolchain.
+Fast HTML, CSS and JavaScript minifier written in Rust, for Python. No runtime dependencies. The minifiers use only the Rust standard library; the Python module is built with PyO3 and maturin.
 
 ```python
 import fastmin
@@ -12,7 +12,7 @@ fastmin.minify_js("let  x = 1; // note")
 
 `minify_html` accepts `str` or UTF-8 bytes (`bytes`, `bytearray` or `memoryview`). It returns `str` for `str` input and `bytes` otherwise. All options are keyword flags and off by default. `minify_css` and `minify_js` return their input unchanged when it cannot be minified safely.
 
-The native library is loaded with `ctypes`, which releases the GIL, so threads minify in parallel. Calls share no state and are thread safe. One wheel per platform covers every Python 3.11+ version, including free-threaded builds.
+The GIL is released while minifying, so threads minify in parallel. Calls share no state and are thread safe. Wheels cover Python 3.11+ on Linux (glibc and musl), macOS and Windows, and the free-threaded build of Python 3.14.
 
 ## Options
 
@@ -40,14 +40,13 @@ The `allow_*` options produce output that browsers read correctly but validators
 - `crates/html`: the HTML minifier, ported from [minify-html](https://github.com/wilsonzlin/minify-html) 0.18.1 (MIT, see `LICENSE-minify-html`) with every third-party crate replaced by the standard library.
 - `crates/css`: a CSS Syntax Level 3 tokenizer that removes comments and whitespace and applies a few safe value rewrites.
 - `crates/js`: a JavaScript tokenizer that removes comments and whitespace while keeping automatic semicolon insertion intact. It does not rename or rewrite code.
-- `crates/ffi`: the C ABI the Python package loads.
+- `crates/python`: the Python module, built with [PyO3](https://pyo3.rs) and packaged with [maturin](https://www.maturin.rs).
 
 ## Development
 
 ```bash
 cargo test --workspace
-python tools/fastmin_build.py dist
-python -m venv .venv && .venv/bin/pip install dist/*.whl
+python -m venv .venv && .venv/bin/pip install .
 .venv/bin/python -m unittest discover -s tests
 ```
 

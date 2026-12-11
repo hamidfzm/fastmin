@@ -1,15 +1,16 @@
 [package]
-name = "fastmin-ffi"
+name = "fastmin-python"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-rust-version.workspace = true
+publish = false
 
 [lib]
-name = "fastmin"
+name = "_fastmin"
 crate-type = ["cdylib"]
 
 [dependencies]
 fastmin-css = { path = "../css" }
 fastmin-js = { path = "../js" }
 fastmin-html = { path = "../html" }
+pyo3 = { version = "0.30", features = ["abi3-py311"] }
