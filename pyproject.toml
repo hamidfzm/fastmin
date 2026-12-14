@@ -10,6 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "LICENSE-minify-html"]
 requires-python = ">=3.11"
+authors = [{ name = "Hamid FzM", email = "hamidfzm@gmail.com" }]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
@@ -17,7 +18,13 @@ classifiers = [
     "Programming Language :: Rust",
     "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
     "Topic :: Text Processing :: Markup :: HTML",
+    "Typing :: Typed",
 ]
+
+[project.urls]
+Homepage = "https://github.com/hamidfzm/fastmin"
+Issues = "https://github.com/hamidfzm/fastmin/issues"
+Changelog = "https://github.com/hamidfzm/fastmin/releases"
 
 [tool.maturin]
 manifest-path = "crates/python/Cargo.toml"

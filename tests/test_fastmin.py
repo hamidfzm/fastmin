@@ -35,8 +35,19 @@ class Api(unittest.TestCase):
 
     def test_rejects_wrong_type(self):
         for fn in (fastmin.minify_html, fastmin.minify_css, fastmin.minify_js):
-            with self.assertRaises(TypeError):
+            with self.assertRaisesRegex(TypeError, "bytes-like object"):
                 fn(123)
+
+    def test_options_must_be_bool(self):
+        # "no" is truthy: accepting it would turn the option on
+        for value in ("no", 1, None):
+            with self.assertRaisesRegex(TypeError, "must be True or False"):
+                fastmin.minify_html("<p>", keep_comments=value)
+        with self.assertRaises(TypeError):
+            fastmin.minify_css("a{}", inline="no")
+        with self.assertRaises(TypeError):
+            fastmin.minify_js("x", module="no")
+        self.assertEqual(fastmin.minify_html("<p>a<!--c-->", keep_comments=False), "<p>a")
 
     def test_every_option_is_accepted(self):
         opts = {name: True for name in fastmin._FLAGS}
