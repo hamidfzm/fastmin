@@ -27,3 +27,5 @@ jobs:
         run: pip install .
       - name: Python tests
         run: python -m unittest discover -s tests -v
+      - name: Check the type stub matches the module
+        run: pip install mypy && python -m mypy.stubtest fastmin
