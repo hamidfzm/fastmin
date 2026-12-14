@@ -6,6 +6,7 @@ Run against an installed wheel, from outside the source tree:
 
 import json
 import os
+import sys
 import threading
 import time
 import unittest
@@ -194,35 +195,43 @@ class Threads(unittest.TestCase):
 
     @unittest.skipIf(CPUS < 2, "needs 2+ usable CPUs")
     def test_gil_is_released(self):
-        # While another thread minifies, this thread keeps running Python.
-        # Released, it runs at about its usual speed; held, it only runs in
-        # the gaps between calls. Comparing rates, not timing separate runs,
-        # keeps this steady on small and noisy CI machines.
-        page = self.PAGE * 4
-
-        def spin(stop):
-            n = 0
-            t = time.perf_counter()
-            while not stop.is_set():
-                n += 1
-            return n / (time.perf_counter() - t)
-
-        alone = threading.Event()
-        threading.Timer(0.2, alone.set).start()
-        rate_alone = spin(alone)
-
-        done = threading.Event()
+        # This thread must keep running Python while another thread is inside
+        # minify_html; holding the GIL would stop it for the whole call. It
+        # takes a clock sample about every millisecond, and the test checks
+        # that samples land inside the other thread's calls. That depends on
+        # when this thread runs, not how fast, so slow, few or shared CPUs
+        # cannot fail it.
+        page = self.PAGE * 8
+        calls = []
+        stop = threading.Event()
 
         def native():
-            for _ in range(4):
+            while not stop.is_set():
+                t = time.perf_counter()
                 fastmin.minify_html(page, **ALL)
-            done.set()
+                calls.append((t, time.perf_counter()))
 
         worker = threading.Thread(target=native)
         worker.start()
-        rate_beside = spin(done)
+        samples = [time.perf_counter()]
+        end = samples[0] + 0.6
+        while (now := time.perf_counter()) < end:
+            if now - samples[-1] >= 0.001:
+                samples.append(now)
+        stop.set()
         worker.join()
-        self.assertGreater(rate_beside, rate_alone * 0.5, (rate_beside, rate_alone))
+
+        # A held GIL can still let this thread run up to a switch interval at
+        # either end of a call, so only the middle of each call counts.
+        edge = 2 * sys.getswitchinterval()
+        first, last = samples[0], samples[-1]
+        middles = [(max(a + edge, first), min(b - edge, last)) for a, b in calls]
+        middles = [(a, b) for a, b in middles if b > a]
+        covered = sum(b - a for a, b in middles)
+        self.assertGreater(covered, 0.05, ("calls too short to judge", calls))
+        hits = sum(1 for s in samples if any(a < s < b for a, b in middles))
+        # Released: about one sample per millisecond of call. Held: none.
+        self.assertGreater(hits, covered / 0.001 * 0.25, (hits, covered))
 
 if __name__ == "__main__":
     unittest.main()
