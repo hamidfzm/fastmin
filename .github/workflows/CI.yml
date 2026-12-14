@@ -294,3 +294,9 @@ jobs:
         if: ${{ startsWith(github.ref, 'refs/tags/') }}
         # trusted publishing: PyPI accepts this repo's CI.yml in the pypi environment
         run: uv publish --trusted-publishing always 'wheels-*/*'
+      - name: Create GitHub release
+        if: ${{ startsWith(github.ref, 'refs/tags/') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # notes come from the merged PRs, grouped by label (.github/release.yml)
+        run: gh release create "$GITHUB_REF_NAME" wheels-*/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
