@@ -1,0 +1,25 @@
+version: 2
+
+# PR titles must follow Conventional Commits (.github/workflows/pr.yml), and
+# Dependabot's default "Bump ..." titles would fail that check. Security
+# update PRs take their titles from these entries too.
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      cargo:
+        patterns: ["*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]
