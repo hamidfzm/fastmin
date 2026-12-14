@@ -1,6 +1,6 @@
 # fastmin
 
-Fast HTML, CSS and JavaScript minifier written in Rust, for Python. No runtime dependencies. The minifiers use only the Rust standard library; the Python module is built with PyO3 and maturin.
+Fast HTML, CSS and JavaScript minifier written in Rust, for Python. No runtime dependencies. The minifiers use only the Rust standard library; the Python module is built with PyO3 and maturin, and on musl (Alpine) it links mimalloc, because musl's allocator makes threads wait on each other.
 
 ```python
 import fastmin

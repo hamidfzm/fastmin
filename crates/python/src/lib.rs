@@ -11,6 +11,10 @@ use pyo3::types::{PyByteArray, PyBytes, PyDict, PyMemoryView, PyString};
 use pyo3::PyTypeInfo;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// The `minify_html` options, all off by default.
 type SetOption = fn(&mut Cfg);
 
