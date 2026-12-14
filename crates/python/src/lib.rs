@@ -7,9 +7,13 @@
 use fastmin_html::Cfg;
 use pyo3::exceptions::{PyRuntimeError, PyTypeError};
 use pyo3::prelude::*;
-use pyo3::types::{PyByteArray, PyBytes, PyDict, PyMemoryView, PyString};
+use pyo3::types::{PyBool, PyByteArray, PyBytes, PyDict, PyMemoryView, PyString};
 use pyo3::PyTypeInfo;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 /// The `minify_html` options, all off by default.
 type SetOption = fn(&mut Cfg);
@@ -65,7 +69,7 @@ fn run(
   } else {
     let name = src.get_type().name()?;
     return Err(PyTypeError::new_err(format!(
-      "expected str or bytes, got {name}"
+      "expected str or a bytes-like object (bytes, bytearray, memoryview), got {name}"
     )));
   };
   let internal = || PyRuntimeError::new_err("fastmin: internal error while minifying");
@@ -118,7 +122,14 @@ mod _fastmin {
           "minify_html() got an unexpected option '{name}'"
         )));
       };
-      if value.is_truthy()? {
+      // Strict like `inline` and `module`: a truthy "no" must not turn it on.
+      let Ok(on) = value.cast::<PyBool>() else {
+        let kind = value.get_type().name()?;
+        return Err(PyTypeError::new_err(format!(
+          "minify_html() option '{name}' must be True or False, got {kind}"
+        )));
+      };
+      if on.is_true() {
         set(&mut cfg);
       }
     }

@@ -1,6 +1,6 @@
 # fastmin
 
-Fast HTML, CSS and JavaScript minifier written in Rust, for Python. No runtime dependencies. The minifiers use only the Rust standard library; the Python module is built with PyO3 and maturin.
+Fast HTML, CSS and JavaScript minifier written in Rust, for Python. No runtime dependencies. The minifiers use only the Rust standard library; the Python module is built with PyO3 and maturin, and on musl (Alpine) it links mimalloc, because musl's allocator makes threads wait on each other.
 
 ```python
 import fastmin
@@ -10,7 +10,7 @@ fastmin.minify_css("a { color : red ; }")
 fastmin.minify_js("let  x = 1; // note")
 ```
 
-`minify_html` accepts `str` or UTF-8 bytes (`bytes`, `bytearray` or `memoryview`). It returns `str` for `str` input and `bytes` otherwise. All options are keyword flags and off by default. `minify_css` and `minify_js` return their input unchanged when it cannot be minified safely.
+`minify_html` accepts `str` or UTF-8 bytes (`bytes`, `bytearray` or `memoryview`). It returns `str` for `str` input and `bytes` otherwise. All options are keyword flags, `True` or `False`, and off by default. `minify_css` and `minify_js` return their input unchanged when it cannot be minified safely.
 
 The GIL is released while minifying, so threads minify in parallel. Calls share no state and are thread safe. Wheels cover Python 3.11+ on Linux (glibc and musl), macOS and Windows, and the free-threaded build of Python 3.14.
 
@@ -33,7 +33,7 @@ The GIL is released while minifying, so threads minify in parallel. Calls share 
 | `allow_noncompliant_unquoted_attribute_values` | Unquote attribute values that browsers accept but the spec does not allow, such as `a=b`. Takes effect only together with `allow_optimal_entities`. |
 | `allow_removing_spaces_between_attributes` | Drop the space between attributes where browsers still split them. |
 
-The `allow_*` options produce output that browsers read correctly but validators reject. What the minifier changes, and where it deliberately differs from minify-html, is listed in [docs/differences.md](docs/differences.md).
+The `allow_*` options produce output that browsers read correctly but validators reject. What the minifier changes, and where it deliberately differs from minify-html, is listed in [docs/differences.md](https://github.com/hamidfzm/fastmin/blob/main/docs/differences.md).
 
 ## How it works
 

@@ -14,3 +14,9 @@ fastmin-css = { path = "../css" }
 fastmin-js = { path = "../js" }
 fastmin-html = { path = "../html" }
 pyo3 = { version = "0.30", features = ["abi3-py311"] }
+
+# musl's malloc takes a global lock, so threads queue on it (and it is slow
+# on its own); mimalloc fixes both. Other platforms keep the system allocator.
+# local_dynamic_tls: musl cannot load initial-exec TLS from a dlopen'd module.
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1", default-features = false, features = ["local_dynamic_tls"] }

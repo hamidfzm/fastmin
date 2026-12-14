@@ -14,6 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 import fastmin
 
 ALL = {"minify_css": True, "minify_js": True}
+# CPUs this process may run on (3.13+ respects affinity and cgroup pinning).
+CPUS = getattr(os, "process_cpu_count", os.cpu_count)() or 1
 
 
 class Api(unittest.TestCase):
@@ -35,8 +37,19 @@ class Api(unittest.TestCase):
 
     def test_rejects_wrong_type(self):
         for fn in (fastmin.minify_html, fastmin.minify_css, fastmin.minify_js):
-            with self.assertRaises(TypeError):
+            with self.assertRaisesRegex(TypeError, "bytes-like object"):
                 fn(123)
+
+    def test_options_must_be_bool(self):
+        # "no" is truthy: accepting it would turn the option on
+        for value in ("no", 1, None):
+            with self.assertRaisesRegex(TypeError, "must be True or False"):
+                fastmin.minify_html("<p>", keep_comments=value)
+        with self.assertRaises(TypeError):
+            fastmin.minify_css("a{}", inline="no")
+        with self.assertRaises(TypeError):
+            fastmin.minify_js("x", module="no")
+        self.assertEqual(fastmin.minify_html("<p>a<!--c-->", keep_comments=False), "<p>a")
 
     def test_every_option_is_accepted(self):
         opts = {name: True for name in fastmin._FLAGS}
@@ -179,30 +192,37 @@ class Threads(unittest.TestCase):
                 got = list(pool.map(lambda p: fastmin.minify_html(p, **ALL), pages))
                 self.assertEqual(got, expected)
 
-    @unittest.skipIf((os.cpu_count() or 1) < 4, "needs 4+ CPUs")
+    @unittest.skipIf(CPUS < 2, "needs 2+ usable CPUs")
     def test_gil_is_released(self):
+        # While another thread minifies, this thread keeps running Python.
+        # Released, it runs at about its usual speed; held, it only runs in
+        # the gaps between calls. Comparing rates, not timing separate runs,
+        # keeps this steady on small and noisy CI machines.
         page = self.PAGE * 4
 
-        def work():
+        def spin(stop):
+            n = 0
+            t = time.perf_counter()
+            while not stop.is_set():
+                n += 1
+            return n / (time.perf_counter() - t)
+
+        alone = threading.Event()
+        threading.Timer(0.2, alone.set).start()
+        rate_alone = spin(alone)
+
+        done = threading.Event()
+
+        def native():
             for _ in range(4):
                 fastmin.minify_html(page, **ALL)
+            done.set()
 
-        t = time.perf_counter()
-        work()
-        work()
-        work()
-        work()
-        sequential = time.perf_counter() - t
-        threads = [threading.Thread(target=work) for _ in range(4)]
-        t = time.perf_counter()
-        for th in threads:
-            th.start()
-        for th in threads:
-            th.join()
-        parallel = time.perf_counter() - t
-        # Holding the GIL would make parallel ~= sequential.
-        self.assertLess(parallel, sequential * 0.75, (parallel, sequential))
-
+        worker = threading.Thread(target=native)
+        worker.start()
+        rate_beside = spin(done)
+        worker.join()
+        self.assertGreater(rate_beside, rate_alone * 0.5, (rate_beside, rate_alone))
 
 if __name__ == "__main__":
     unittest.main()
