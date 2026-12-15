@@ -201,7 +201,16 @@ class Threads(unittest.TestCase):
         # that samples land inside the other thread's calls. That depends on
         # when this thread runs, not how fast, so slow, few or shared CPUs
         # cannot fail it.
+        # Each call must be long next to the edges ignored below, so grow the
+        # page until a warm call takes 60 ms on this machine.
         page = self.PAGE * 8
+        fastmin.minify_html(self.PAGE, **ALL)
+        while True:
+            t = time.perf_counter()
+            fastmin.minify_html(page, **ALL)
+            if time.perf_counter() - t >= 0.06:
+                break
+            page *= 2
         calls = []
         stop = threading.Event()
 
