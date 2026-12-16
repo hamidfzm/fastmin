@@ -5,16 +5,17 @@ use crate::entity::decode::decode_entities;
 use crate::parse::content::ParsedContent;
 use crate::parse::Code;
 
-pub fn parse_title_content<'c>(code: &mut Code<'c>) -> ParsedContent<'c> {
+pub fn parse_title_content<'c>(code: &mut Code<'c>) -> ParsedContent {
   let (len, closing_tag_omitted) = match find_end_tag(code.as_slice(), b"title") {
     Some(m) => (m, false),
     None => (code.rem(), true),
   };
+  let node = NodeData::RcdataContent {
+    typ: RcdataContentType::Title,
+    text: decode_entities(code.slice_and_shift(len), false),
+  };
   ParsedContent {
     closing_tag_omitted,
-    children: vec![NodeData::RcdataContent {
-      typ: RcdataContentType::Title,
-      text: decode_entities(code.slice_and_shift(len), false),
-    }],
+    children: code.only_child(node),
   }
 }

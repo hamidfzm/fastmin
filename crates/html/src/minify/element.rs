@@ -1,6 +1,7 @@
-use crate::ast::AttrMap;
+use crate::ast::Doc;
 use crate::ast::ElementClosingTag;
 use crate::ast::NodeData;
+use crate::ast::Span;
 use crate::cfg::Cfg;
 use crate::common::spec::tag::ns::Namespace;
 use crate::common::spec::tag::omission::can_omit_as_before;
@@ -17,6 +18,7 @@ use std::borrow::Cow;
 pub fn minify_element(
   cfg: &Cfg,
   out: &mut Vec<u8>,
+  doc: &mut Doc<'_>,
   descendant_of_pre: bool,
   ns: Namespace,
   // Use an empty slice if none.
@@ -26,43 +28,43 @@ pub fn minify_element(
   // If the last node of the parent is an element and it's this one.
   is_last_child_text_or_element_node: bool,
   tag_name: &[u8],
-  attributes: AttrMap<'_>,
-  raw_attributes: Option<Cow<'_, [u8]>>,
+  attributes: Span,
+  raw_attributes: Option<Box<Cow<'_, [u8]>>>,
   closing_tag: ElementClosingTag,
-  children: Vec<NodeData<'_>>,
+  children: Span,
 ) {
   // Output quoted attributes, followed by unquoted, to optimise space omission between attributes.
   let mut quoted = Vec::new();
   let mut unquoted = Vec::new();
 
+  let attrs = doc.attributes(attributes);
   let is_meta_viewport = tag_name == b"meta"
-    && attributes
+    && attrs
       .get(b"name".as_ref())
       .filter(|a| a.value.eq_ignore_ascii_case(b"viewport"))
       .is_some();
 
-  let is_script_with_language =
-    tag_name == b"script" && attributes.contains_key(b"language".as_ref());
+  let is_script_with_language = tag_name == b"script" && attrs.contains_key(b"language".as_ref());
 
-  let inline_by_style = ns == Namespace::Html && sets_display(&attributes);
-  for (name, value) in attributes {
+  let inline_by_style = ns == Namespace::Html && sets_display(attrs);
+  for (name, value) in &mut doc.attrs[attributes.range()] {
     match minify_attr(
       cfg,
       ns,
       tag_name,
       is_meta_viewport,
       is_script_with_language,
-      &name,
-      value.value,
+      name,
+      std::mem::take(&mut value.value),
     ) {
       AttrMinified::Redundant => {}
-      a @ AttrMinified::NoValue => unquoted.push((name, a)),
+      a @ AttrMinified::NoValue => unquoted.push((name.clone(), a)),
       AttrMinified::Value(v) => {
         debug_assert!(v.len() > 0);
         if v.quoted() {
-          quoted.push((name, v));
+          quoted.push((name.clone(), v));
         } else {
-          unquoted.push((name, AttrMinified::Value(v)));
+          unquoted.push((name.clone(), AttrMinified::Value(v)));
         }
       }
     };
@@ -74,7 +76,8 @@ pub fn minify_element(
 
   // Attributes list could become empty after minification, so check opening tag omission eligibility after attributes minification.
   // A kept comment as the first child would otherwise end up outside the element.
-  let first_child = children
+  let first_child = doc
+    .children(children)
     .iter()
     .find(|c| !matches!(c, NodeData::Text { value } if is_all_whitespace(value)));
   // Omission rules are for HTML elements; SVG and MathML ones of the same name keep their tags.
@@ -84,6 +87,10 @@ pub fn minify_element(
     && !cfg.keep_html_and_head_opening_tags
     && raw_attributes.is_none()
     && !first_child.is_some_and(|c| is_kept_non_content(cfg, c));
+  let has_element_child = doc
+    .children(children)
+    .iter()
+    .any(|c| matches!(c, NodeData::Element { .. }));
   let can_omit_closing_tag = ns == Namespace::Html
     && !cfg.keep_closing_tags
     && (can_omit_as_before(parent, tag_name, next_sibling_as_element_tag_name)
@@ -139,13 +146,14 @@ pub fn minify_element(
   minify_content(
     cfg,
     out,
+    doc,
     ns.of_children(tag_name),
     descendant_of_pre
       || (ns == Namespace::Html
         && (matches!(tag_name, b"pre" | b"listing")
           // Browsers lay out an option's content inline, blocks included, so
           // an option with elements keeps its whitespace as written.
-          || (tag_name == b"option" && children.iter().any(|c| matches!(c, NodeData::Element { .. }))))),
+          || (tag_name == b"option" && has_element_child))),
     // A `style` that sets `display` makes the default rules for the tag
     // unreliable; `span` rules keep all rendered whitespace.
     if inline_by_style { b"span" } else { tag_name },

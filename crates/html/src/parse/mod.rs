@@ -1,3 +1,7 @@
+use crate::ast::span;
+use crate::ast::Doc;
+use crate::ast::NodeData;
+use crate::ast::Span;
 use crate::common::gen::codepoints::Lookup;
 use std::borrow::Cow;
 
@@ -44,6 +48,11 @@ pub struct Code<'c> {
   /// Set when a `<noscript>` would end in different places with scripting
   /// on (raw text) and off (markup).
   pub noscript_mismatch: bool,
+  /// The nodes and attributes parsed so far.
+  pub doc: Doc<'c>,
+  /// Children of the elements being parsed, innermost last, until each
+  /// element ends and its children move to `doc` as one run.
+  pub stack: Vec<NodeData<'c>>,
 }
 
 #[derive(Copy, Clone)]
@@ -64,7 +73,28 @@ impl<'c> Code<'c> {
       body_started: false,
       noscript_mismatch: false,
       unsupported: false,
+      doc: Doc {
+        // Most pages have a node per 20 to 40 bytes; reserving for that
+        // avoids copying the arrays as they grow.
+        nodes: Vec::with_capacity(code.len() / 32),
+        attrs: Vec::with_capacity(code.len() / 64),
+      },
+      stack: Vec::new(),
     }
+  }
+
+  /// Moves the nodes pushed to `stack` since `base` into `doc`, as one run
+  /// of siblings.
+  pub fn finish_children(&mut self, base: usize) -> Span {
+    let start = self.doc.nodes.len();
+    self.doc.nodes.extend(self.stack.drain(base..));
+    span(start, self.doc.nodes.len())
+  }
+
+  /// Adds `node` to `doc` as the only child of an element.
+  pub fn only_child(&mut self, node: NodeData<'c>) -> Span {
+    self.doc.nodes.push(node);
+    span(self.doc.nodes.len() - 1, self.doc.nodes.len())
   }
 
   pub fn new(code: &[u8]) -> Code<'_> {

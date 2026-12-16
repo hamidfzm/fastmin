@@ -1,3 +1,4 @@
+use crate::ast::Doc;
 use crate::ast::ElementClosingTag;
 use crate::ast::NodeData;
 use crate::common::pattern::Replacer;
@@ -63,7 +64,11 @@ static UNQUOTED_REPLACER: LazyLock<Replacer> = LazyLock::new(|| {
   )
 });
 
-pub fn c14n_serialise_ast<T: Write>(out: &mut T, node: &NodeData) -> std::io::Result<()> {
+pub fn c14n_serialise_ast<T: Write>(
+  out: &mut T,
+  doc: &Doc,
+  node: &NodeData,
+) -> std::io::Result<()> {
   match node {
     NodeData::Bang { code, .. } => {
       out.write_all(b"<!")?;
@@ -92,9 +97,7 @@ pub fn c14n_serialise_ast<T: Write>(out: &mut T, node: &NodeData) -> std::io::Re
     } => {
       out.write_all(b"<")?;
       out.write_all(name)?;
-      let mut attrs_sorted = attributes.iter().collect::<Vec<_>>();
-      attrs_sorted.sort_unstable_by(|a, b| a.0.cmp(b.0));
-      for (name, value) in attrs_sorted.iter() {
+      for (name, value) in doc.attributes(*attributes).iter() {
         out.write_all(b" ")?;
         out.write_all(name)?;
         if !value.value.is_empty() {
@@ -121,8 +124,8 @@ pub fn c14n_serialise_ast<T: Write>(out: &mut T, node: &NodeData) -> std::io::Re
         out.write_all(b" /")?;
       };
       out.write_all(b">")?;
-      for c in children {
-        c14n_serialise_ast(out, c)?;
+      for c in doc.children(*children) {
+        c14n_serialise_ast(out, doc, c)?;
       }
       if closing_tag == &ElementClosingTag::Present {
         out.write_all(b"</")?;

@@ -1,5 +1,6 @@
 use crate::ast::ElementClosingTag;
 use crate::ast::NodeData;
+use crate::ast::Span;
 use crate::common::search::MatchKind;
 use crate::common::search::Searcher;
 use crate::common::search::SearcherBuilder;
@@ -14,8 +15,8 @@ use crate::parse::comment::parse_comment;
 use crate::parse::content::ContentType::*;
 use crate::parse::doctype::parse_doctype;
 use crate::parse::element::parse_element;
-use crate::parse::element::parse_tag;
 use crate::parse::element::peek_tag_name;
+use crate::parse::element::skip_tag;
 use crate::parse::instruction::parse_instruction;
 use crate::parse::tree;
 use crate::parse::Code;
@@ -238,8 +239,8 @@ static CLOSING_BRACE_PERCENT: LazyLock<Searcher> =
 static CLOSING_CHEVRON_PERCENT: LazyLock<Searcher> =
   LazyLock::new(|| SearcherBuilder::new().build(["%>"]).unwrap());
 
-pub struct ParsedContent<'c> {
-  pub children: Vec<NodeData<'c>>,
+pub struct ParsedContent {
+  pub children: Span,
   pub closing_tag_omitted: bool,
 }
 
@@ -249,10 +250,10 @@ pub fn parse_content<'c>(
   ns: Namespace,
   grandparent: &[u8],
   parent: &[u8],
-) -> ParsedContent<'c> {
+) -> ParsedContent {
   // We assume the closing tag has been omitted until we see one explicitly before EOF (or it has been omitted as per the spec).
   let mut closing_tag_omitted = true;
-  let mut nodes = Vec::<NodeData>::new();
+  let base = code.stack.len();
   let matcher = match (
     code.opts.treat_brace_as_opaque,
     code.opts.treat_chevron_percent_as_opaque,
@@ -295,9 +296,9 @@ pub fn parse_content<'c>(
           code.unsupported = true;
         };
       };
-      match nodes.last_mut() {
+      match code.stack[base..].last_mut() {
         Some(NodeData::Text { value }) => value.to_mut().extend_from_slice(&text),
-        _ => nodes.push(NodeData::Text { value: text }),
+        _ => code.stack.push(NodeData::Text { value: text }),
       };
     };
     // Check using Parsing.md tag rules.
@@ -385,12 +386,18 @@ pub fn parse_content<'c>(
     };
     match typ {
       Text => break,
-      OpeningTag => nodes.push(parse_element(code, ns, parent)),
+      OpeningTag => {
+        let element = parse_element(code, ns, parent);
+        code.stack.push(element);
+      }
       ClosingTag => {
         closing_tag_omitted = false;
         break;
       }
-      Instruction => nodes.push(parse_instruction(code)),
+      Instruction => {
+        let node = parse_instruction(code);
+        code.stack.push(node);
+      }
       // In SVG and MathML, CDATA is text that runs to `]]>`; in HTML it is a bogus comment.
       Bang
         if code
@@ -404,17 +411,24 @@ pub fn parse_content<'c>(
           .windows(3)
           .position(|w| w == b"]]>")
           .map_or(code.rem(), |m| m + 3);
-        nodes.push(NodeData::Opaque {
+        let node = NodeData::Opaque {
           raw_source: code.borrow_and_shift(len),
-        });
+        };
+        code.stack.push(node);
       }
-      Bang => nodes.push(parse_bang(code)),
-      Comment => nodes.push(parse_comment(code)),
+      Bang => {
+        let node = parse_bang(code);
+        code.stack.push(node);
+      }
+      Comment => {
+        let node = parse_comment(code);
+        code.stack.push(node);
+      }
       Doctype => {
         let doctype = parse_doctype(code);
         // Browsers read only a doctype that comes before any content.
         if parent.is_empty()
-          && nodes.iter().all(|n| match n {
+          && code.stack[base..].iter().all(|n| match n {
             NodeData::Text { value } => value.iter().all(|c| c.is_ascii_whitespace()),
             n => matches!(
               n,
@@ -426,15 +440,15 @@ pub fn parse_content<'c>(
           code.no_quirks =
             matches!(&doctype, NodeData::Doctype { legacy, ended: true } if table_closes_p(legacy));
         };
-        nodes.push(doctype);
+        code.stack.push(doctype);
       }
       // `</` at the end of the input is text to browsers.
       MalformedLeftChevronSlash if code.rem() == 2 => {
         let text = code.borrow_and_shift(2);
         code.body_started = true;
-        match nodes.last_mut() {
+        match code.stack[base..].last_mut() {
           Some(NodeData::Text { value }) => value.to_mut().extend_from_slice(&text),
-          _ => nodes.push(NodeData::Text { value: text }),
+          _ => code.stack.push(NodeData::Text { value: text }),
         };
       }
       MalformedLeftChevronSlash => {
@@ -448,19 +462,19 @@ pub fn parse_content<'c>(
         break;
       }
       IgnoredTag => {
-        let tag = parse_tag(code);
+        let tag = skip_tag(code);
         // Browsers copy a repeated <html> or <body> tag's attributes onto the element.
         if !tag.attributes.is_empty() && matches!(tag.name.as_ref(), b"html" | b"body") {
           code.unsupported = true;
         };
       }
       StrayP | StrayBr => {
-        parse_tag(code);
+        skip_tag(code);
         code.body_started = true;
         let p = typ == StrayP;
-        nodes.push(NodeData::Element {
-          attributes: Default::default(),
-          children: Vec::new(),
+        code.stack.push(NodeData::Element {
+          attributes: Span::default(),
+          children: Span::default(),
           closing_tag: if p {
             ElementClosingTag::Present
           } else {
@@ -485,14 +499,15 @@ pub fn parse_content<'c>(
           Some(m) => m.end(),
           None => code.rem(),
         };
-        nodes.push(NodeData::Opaque {
+        let node = NodeData::Opaque {
           raw_source: code.borrow_and_shift(len),
-        });
+        };
+        code.stack.push(node);
       }
     };
   }
   ParsedContent {
-    children: nodes,
+    children: code.finish_children(base),
     closing_tag_omitted,
   }
 }

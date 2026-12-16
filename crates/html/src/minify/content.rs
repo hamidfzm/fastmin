@@ -1,7 +1,10 @@
 use super::rcdata::minify_rcdata;
+use crate::ast::Attr;
 use crate::ast::AttrMap;
+use crate::ast::Doc;
 use crate::ast::NodeData;
 use crate::ast::ScriptOrStyleLang;
+use crate::ast::Span;
 use crate::cfg::Cfg;
 use crate::common::pattern::Replacer;
 use crate::common::search::MatchKind;
@@ -61,15 +64,15 @@ static WHATWG_CHEVRON_REPLACER: LazyLock<Replacer> = LazyLock::new(build_whatwg_
 /// Whether `n` can render: text that is not only whitespace, or an element
 /// that browsers draw. Whitespace on either side of anything else collapses
 /// into one run.
-fn renders(n: &NodeData) -> bool {
+fn renders(n: &NodeData, attrs: &[Attr]) -> bool {
   match n {
     NodeData::Text { value } => !is_all_whitespace(value),
-    n => is_drawn_element(n),
+    n => is_drawn_element(n, attrs),
   }
 }
 
 /// Elements the browser's own stylesheet does not hide (`display: none`).
-fn is_drawn_element(n: &NodeData) -> bool {
+fn is_drawn_element(n: &NodeData, attrs: &[Attr]) -> bool {
   let NodeData::Element {
     name,
     namespace,
@@ -79,6 +82,7 @@ fn is_drawn_element(n: &NodeData) -> bool {
   else {
     return false;
   };
+  let attributes = AttrMap(&attrs[attributes.range()]);
   *namespace != Namespace::Html
     || !(matches!(
       name.as_ref(),
@@ -108,7 +112,7 @@ pub fn is_kept_non_content(cfg: &Cfg, n: &NodeData) -> bool {
 /// (`display`, `float`, `position`). Such an element is treated as inline,
 /// which keeps the whitespace around and inside it: safe whatever the
 /// layout turns out to be.
-pub fn sets_display(attributes: &AttrMap<'_>) -> bool {
+pub fn sets_display(attributes: AttrMap<'_, '_>) -> bool {
   attributes.get(b"style".as_slice()).is_some_and(|v| {
     let v = v.as_slice().to_ascii_lowercase();
     [&b"display"[..], b"float", b"position"]
@@ -117,20 +121,24 @@ pub fn sets_display(attributes: &AttrMap<'_>) -> bool {
   })
 }
 
-fn is_block_element(n: Option<&NodeData>) -> bool {
-  matches!(n, Some(NodeData::Element { name, namespace: Namespace::Html, attributes, .. })
-    if is_block_level(name) && !sets_display(attributes))
+fn is_block_element(n: &NodeData, attrs: &[Attr]) -> bool {
+  matches!(n, NodeData::Element { name, namespace: Namespace::Html, attributes, .. }
+    if is_block_level(name) && !sets_display(AttrMap(&attrs[attributes.range()])))
 }
 
 pub fn minify_content(
   cfg: &Cfg,
   out: &mut Vec<u8>,
+  doc: &mut Doc<'_>,
   ns: Namespace,
   descendant_of_pre: bool,
   // Use empty slice if none.
   parent: &[u8],
-  mut nodes: Vec<NodeData<'_>>,
+  children: Span,
 ) {
+  let Doc { nodes, attrs } = doc;
+  let attrs = attrs.as_slice();
+  let nodes = &mut nodes[children.range()];
   let &WhitespaceMinification {
     collapse,
     destroy_whole,
@@ -151,18 +159,18 @@ pub fn minify_content(
   // so whether a node renders does not change.
   let mut prev_rendering = Vec::with_capacity(nodes.len());
   let mut last = None;
-  for n in &nodes {
+  for n in nodes.iter() {
     prev_rendering.push(last);
-    if renders(n) {
-      last = Some(is_block_element(Some(n)));
+    if renders(n, attrs) {
+      last = Some(is_block_element(n, attrs));
     };
   }
   let mut next_rendering = vec![None; nodes.len()];
   last = None;
   for (i, n) in nodes.iter().enumerate().rev() {
     next_rendering[i] = last;
-    if renders(n) {
-      last = Some(is_block_element(Some(n)));
+    if renders(n, attrs) {
+      last = Some(is_block_element(n, attrs));
     };
   }
   // Whether the nearest earlier non-empty text or drawn element is text
@@ -184,7 +192,7 @@ pub fn minify_content(
         };
         found_first_text_or_elem = true;
         index_of_last_nonempty_text_or_elem = i as isize;
-        if is_drawn_element(&*n) {
+        if is_drawn_element(n, attrs) {
           after_space = false;
         };
       }
@@ -302,7 +310,13 @@ pub fn minify_content(
     }
   }
 
-  for (i, c) in nodes.into_iter().enumerate() {
+  for (i, at) in children.range().enumerate() {
+    let c = std::mem::replace(
+      &mut doc.nodes[at],
+      NodeData::Text {
+        value: Cow::Borrowed(b""),
+      },
+    );
     match c {
       NodeData::Bang { code, ended } => minify_bang(cfg, out, &code, ended),
       NodeData::Comment { code, ended } => minify_comment(cfg, out, &code, ended),
@@ -317,6 +331,7 @@ pub fn minify_content(
       } => minify_element(
         cfg,
         out,
+        doc,
         descendant_of_pre,
         child_ns,
         parent,

@@ -3,6 +3,7 @@ use crate::ast::AttrVal;
 use crate::ast::ElementClosingTag;
 use crate::ast::NodeData;
 use crate::ast::ScriptOrStyleLang;
+use crate::ast::Span;
 use crate::common::gen::codepoints::ATTR_QUOTE;
 use crate::common::gen::codepoints::DOUBLE_QUOTE;
 use crate::common::gen::codepoints::NOT_UNQUOTED_ATTR_VAL_CHAR;
@@ -56,7 +57,8 @@ pub fn peek_tag_name<'c>(code: &Code<'c>) -> Cow<'c, [u8]> {
 // Derive Eq for testing.
 #[derive(Eq, PartialEq)]
 pub struct ParsedTag<'c> {
-  pub attributes: AttrMap<'c>,
+  /// In `code.doc.attrs`.
+  pub attributes: Span,
   pub name: Cow<'c, [u8]>,
   pub self_closing: bool,
   pub raw_attributes: Option<Cow<'c, [u8]>>,
@@ -66,12 +68,11 @@ pub struct ParsedTag<'c> {
 
 impl Debug for ParsedTag<'_> {
   fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-    f.write_fmt(format_args!("<{}", from_utf8(&self.name).unwrap()))?;
-    let mut attrs = self.attributes.iter().collect::<Vec<_>>();
-    attrs.sort_unstable_by(|a, b| a.0.cmp(b.0));
-    for (n, v) in attrs {
-      f.write_fmt(format_args!(" {}={:?}", from_utf8(n).unwrap(), v))?;
-    }
+    f.write_fmt(format_args!(
+      "<{} {:?}",
+      from_utf8(&self.name).unwrap(),
+      self.attributes
+    ))?;
     if self.self_closing {
       f.write_str(" />")?;
     };
@@ -86,14 +87,14 @@ pub fn parse_tag<'c>(code: &mut Code<'c>) -> ParsedTag<'c> {
     let raw = code.borrow_and_shift(len);
     code.shift(1);
     return ParsedTag {
-      attributes: Default::default(),
+      attributes: Span::default(),
       name: elem_name,
       self_closing: raw.ends_with(b"/"),
       raw_attributes: Some(raw),
       truncated: false,
     };
   };
-  let mut attributes = Vec::new();
+  let attrs_start = code.doc.attrs.len();
   let self_closing;
   let truncated;
   loop {
@@ -149,15 +150,23 @@ pub fn parse_tag<'c>(code: &mut Code<'c>) -> ParsedTag<'c> {
         value: attr_value,
       }
     };
-    attributes.push((attr_name, attr_value));
+    code.doc.attrs.push((attr_name, attr_value));
   }
   ParsedTag {
-    attributes: AttrMap::from_source(attributes),
+    attributes: code.doc.finish_attributes(attrs_start),
     name: elem_name,
     self_closing,
     raw_attributes: None,
     truncated,
   }
+}
+
+/// Parses a tag whose attributes are not kept: an end tag or an ignored one.
+pub fn skip_tag<'c>(code: &mut Code<'c>) -> ParsedTag<'c> {
+  let attrs = code.doc.attrs.len();
+  let tag = parse_tag(code);
+  code.doc.attrs.truncate(attrs);
+  tag
 }
 
 /// With a template syntax option on, the length of the rest of a start tag
@@ -216,7 +225,7 @@ fn trimmed_lowercase(v: &[u8]) -> Vec<u8> {
 /// element": an empty `type` (or none, and no `language`) is JavaScript, the
 /// value is trimmed and compared case-insensitively, and anything that is not
 /// a JavaScript MIME type or `module` is data that never runs.
-fn script_lang(attributes: &AttrMap<'_>) -> ScriptOrStyleLang {
+fn script_lang(attributes: AttrMap<'_, '_>) -> ScriptOrStyleLang {
   let typ = match (
     attributes.get(b"type".as_ref()),
     attributes.get(b"language".as_ref()),
@@ -251,7 +260,9 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
     raw_attributes,
     truncated,
   } = parse_tag(code);
+  let raw_attributes = raw_attributes.map(Box::new);
   if truncated {
+    code.doc.attrs.truncate(attributes.start as usize);
     return NodeData::Text {
       value: Cow::Borrowed(b""),
     };
@@ -263,7 +274,7 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
   if self_closing && ns != Namespace::Html {
     return NodeData::Element {
       attributes,
-      children: Vec::new(),
+      children: Span::default(),
       closing_tag: ElementClosingTag::SelfClosing,
       name: elem_name,
       namespace: ns,
@@ -273,7 +284,7 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
   if VOID_TAGS.contains(elem_name.as_ref()) {
     return NodeData::Element {
       attributes,
-      children: Vec::new(),
+      children: Span::default(),
       closing_tag: ElementClosingTag::Void,
       name: elem_name,
       namespace: ns,
@@ -307,10 +318,14 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
   // start tags do not end the foreign content; that is not modelled.
   if ns == Namespace::MathMl
     && *elem_name == *b"annotation-xml"
-    && attributes.get(b"encoding".as_slice()).is_some_and(|v| {
-      let v = v.as_slice().trim_ascii();
-      v.eq_ignore_ascii_case(b"text/html") || v.eq_ignore_ascii_case(b"application/xhtml+xml")
-    })
+    && code
+      .doc
+      .attributes(attributes)
+      .get(b"encoding")
+      .is_some_and(|v| {
+        let v = v.as_slice().trim_ascii();
+        v.eq_ignore_ascii_case(b"text/html") || v.eq_ignore_ascii_case(b"application/xhtml+xml")
+      })
   {
     code.unsupported = true;
   };
@@ -327,7 +342,10 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
     (Namespace::Svg | Namespace::MathMl, b"style") => {
       parse_style_content(code, ScriptOrStyleLang::Data)
     }
-    (_, b"script") => parse_script_content(code, script_lang(&attributes)),
+    (_, b"script") => {
+      let lang = script_lang(code.doc.attributes(attributes));
+      parse_script_content(code, lang)
+    }
     (_, b"style") => parse_style_content(code, ScriptOrStyleLang::CSS),
     (Namespace::Html, b"xmp" | b"iframe" | b"noembed" | b"noframes" | b"plaintext") => {
       parse_raw_text_content(code, &elem_name)
@@ -351,7 +369,7 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
   };
 
   if !closing_tag_omitted {
-    let closing_tag = parse_tag(code);
+    let closing_tag = skip_tag(code);
     debug_assert_eq!(closing_tag.name, elem_name);
   };
 
