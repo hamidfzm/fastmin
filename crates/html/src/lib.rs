@@ -55,6 +55,11 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
   } else {
     src
   };
+  // Spans into the document's arrays are 32-bit; each node or attribute
+  // takes at least a byte of input, so this bound keeps them in range.
+  if input.len() > u32::MAX as usize {
+    return src.to_vec();
+  };
   let mut code = Code::new_with_opts(
     input,
     ParseOpts {
