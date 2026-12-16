@@ -17,6 +17,13 @@ static SHORTER_ENCODED_ENTITIES_ENCODED_SEARCHER: LazyLock<Searcher> = LazyLock:
     .unwrap()
 });
 
+/// Whether `encode_entities` returns `code` unchanged: it has no `&`, no
+/// carriage return, and no 0xE2 byte, which starts every sequence that is
+/// shorter encoded.
+pub fn encodes_as_is(code: &[u8]) -> bool {
+  !code.iter().any(|&c| matches!(c, b'&' | b'\r' | 0xE2))
+}
+
 // Encodes ampersands when necessary, as well as UTF-8 sequences that are shorter encoded.
 // Does not handle context-specific escaping e.g. `>`, `'`, `"`.
 // Set {@param must_end_with_semicolon} to true to pass validation.

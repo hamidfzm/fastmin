@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use crate::common::HashSet;
 use std::sync::LazyLock;
 
 pub static JAVASCRIPT_MIME_TYPES: LazyLock<HashSet<&'static [u8]>> = LazyLock::new(|| {

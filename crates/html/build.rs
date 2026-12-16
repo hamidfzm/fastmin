@@ -282,7 +282,7 @@ fn gen_attr_min_struct(
 fn gen_attrs_rs(html_data: &HtmlData) -> String {
   let mut code = r#"
     use std::sync::LazyLock;
-    use std::collections::HashMap;
+    use crate::common::HashMap;
     use crate::common::spec::tag::ns::Namespace;
 
     pub struct AttributeMinification {

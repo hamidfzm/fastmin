@@ -70,7 +70,7 @@ impl<'c> Code<'c> {
     Code::new_with_opts(code, ParseOpts::default())
   }
 
-  pub fn as_slice(&self) -> &[u8] {
+  pub fn as_slice(&self) -> &'c [u8] {
     &self.code[self.next..]
   }
 

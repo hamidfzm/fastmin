@@ -520,3 +520,23 @@ pub fn create_common_noncompliant_test_data() -> HashMap<&'static [u8], &'static
 
   t
 }
+
+/// Every concatenation of up to `len` of these symbols, for exhaustive checks.
+pub fn all_strings(symbols: &[&[u8]], len: usize) -> Vec<Vec<u8>> {
+  let mut all = vec![Vec::new()];
+  let mut last = vec![Vec::new()];
+  for _ in 0..len {
+    last = last
+      .iter()
+      .flat_map(|s| {
+        symbols.iter().map(move |sym| {
+          let mut s = s.clone();
+          s.extend_from_slice(sym);
+          s
+        })
+      })
+      .collect();
+    all.extend(last.iter().cloned());
+  }
+  all
+}

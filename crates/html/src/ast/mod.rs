@@ -1,4 +1,5 @@
 use crate::common::spec::tag::ns::Namespace;
+#[cfg(test)]
 use std::collections::HashMap;
 use std::fmt::Debug;
 use std::fmt::Formatter;
@@ -21,6 +22,59 @@ pub enum ScriptOrStyleLang {
   Data,
   JS,
   JSModule,
+}
+
+/// An element's attributes, sorted by name, so lookups are binary searches
+/// and a tag with many attributes stays fast.
+#[derive(Default, Eq, PartialEq)]
+pub struct AttrMap(Vec<(Vec<u8>, AttrVal)>);
+
+impl AttrMap {
+  /// Takes attributes in source order. Browsers keep the first of duplicate
+  /// attributes and drop the rest, and so does this.
+  pub fn from_source(mut attrs: Vec<(Vec<u8>, AttrVal)>) -> AttrMap {
+    // A stable sort keeps duplicates in source order, and dedup keeps the first.
+    attrs.sort_by(|a, b| a.0.cmp(&b.0));
+    attrs.dedup_by(|later, first| later.0 == first.0);
+    AttrMap(attrs)
+  }
+
+  pub fn get(&self, name: &[u8]) -> Option<&AttrVal> {
+    let i = self.0.binary_search_by(|a| a.0.as_slice().cmp(name)).ok()?;
+    Some(&self.0[i].1)
+  }
+
+  pub fn contains_key(&self, name: &[u8]) -> bool {
+    self.get(name).is_some()
+  }
+
+  pub fn is_empty(&self) -> bool {
+    self.0.is_empty()
+  }
+
+  pub fn values(&self) -> impl Iterator<Item = &AttrVal> {
+    self.0.iter().map(|a| &a.1)
+  }
+
+  pub fn iter(&self) -> impl Iterator<Item = (&Vec<u8>, &AttrVal)> {
+    self.0.iter().map(|a| (&a.0, &a.1))
+  }
+}
+
+impl IntoIterator for AttrMap {
+  type Item = (Vec<u8>, AttrVal);
+  type IntoIter = std::vec::IntoIter<(Vec<u8>, AttrVal)>;
+
+  fn into_iter(self) -> Self::IntoIter {
+    self.0.into_iter()
+  }
+}
+
+#[cfg(test)]
+impl<S> From<HashMap<Vec<u8>, AttrVal, S>> for AttrMap {
+  fn from(m: HashMap<Vec<u8>, AttrVal, S>) -> AttrMap {
+    AttrMap::from_source(m.into_iter().collect())
+  }
 }
 
 pub struct AttrVal {
@@ -74,7 +128,7 @@ pub enum NodeData {
     ended: bool,
   },
   Element {
-    attributes: HashMap<Vec<u8>, AttrVal>,
+    attributes: AttrMap,
     children: Vec<NodeData>,
     // If the source doesn't have a closing tag, then we can't add one, as otherwise output could be longer than source.
     closing_tag: ElementClosingTag,
@@ -143,7 +197,7 @@ impl Debug for NodeData {
         .debug_struct("Element")
         .field("tag", &{
           let mut out = format!("{:?}:{}", namespace, from_utf8(name).unwrap());
-          for (n, v) in attributes {
+          for (n, v) in attributes.iter() {
             out.push_str(format!(" {}={:?}", from_utf8(n).unwrap(), v).as_str());
           }
           out

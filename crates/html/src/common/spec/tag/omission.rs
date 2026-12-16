@@ -1,8 +1,8 @@
 // Rules sourced from https://html.spec.whatwg.org/multipage/syntax.html#syntax-tag-omission.
 // TODO Opening tags
 
-use std::collections::HashMap;
-use std::collections::HashSet;
+use crate::common::HashMap;
+use crate::common::HashSet;
 use std::sync::LazyLock;
 
 enum ClosingTagOmissionRuleIfLast {

@@ -1,6 +1,10 @@
+use crate::common::tests::all_strings;
 use crate::minify::attr::encode_unquoted;
 use crate::minify::attr::encode_using_double_quotes;
 use crate::minify::attr::encode_using_single_quotes;
+use crate::minify::attr::encode_value;
+use crate::minify::attr::quote_as_is;
+use crate::Cfg;
 
 #[test]
 fn test_encode_using_double_quotes() {
@@ -31,4 +35,29 @@ fn test_encode_unquoted() {
     min.str(),
     r#"&#34;123'&#32'h&#32&#32&#32;0&#32&amp&amp;&#32;;abbibi&#32"'&#32\&#32&GT&&#32;3&GT;;"#,
   );
+}
+
+#[test]
+fn test_quote_as_is_matches_full_encoding() {
+  let symbols: [&[u8]; 15] = [
+    b"a", b"1", b";", b"/", b"\"", b"'", b" ", b"\t", b"\n", b"\x0c", b"=", b"`", b"<", b">", b"&",
+  ];
+  let mut noncompliant = Cfg::new();
+  noncompliant.allow_noncompliant_unquoted_attribute_values = true;
+  let mut checked = 0;
+  for value in all_strings(&symbols, 4) {
+    let Some(quote) = quote_as_is(&value) else {
+      continue;
+    };
+    let fast = [quote, &value, quote].concat();
+    for cfg in [&Cfg::new(), &noncompliant] {
+      assert_eq!(
+        encode_value(cfg, &value).str().as_bytes(),
+        fast,
+        "{value:?}"
+      );
+    }
+    checked += 1;
+  }
+  assert!(checked > 10_000, "{checked}");
 }
