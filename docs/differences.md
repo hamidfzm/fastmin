@@ -83,7 +83,7 @@ Both engines are written for this project, standard library only, and never rena
 - Documents that need the unmodelled tree-building rules listed under Parsing are returned unminified.
 - Template files with raw `{{ }}` or `{% %}` in `<script>` or `<style>` need the template option: without it those bodies are minified as JavaScript or CSS, which they are not until rendered.
 - `minify_js` may still change a script that is not valid JavaScript. Neither version runs.
-- Peak memory is about 20 to 50 times the input size for markup-heavy pages (the document is held as a tree). CSS, JavaScript and plain text stay close to the input size.
+- Peak memory is about 4 to 14 times the input size for real pages, and up to about 40 times for very dense markup such as long runs of `<br>` (the document is held as a tree whose text and names point into the input). Input over 4 GiB is returned unchanged. CSS, JavaScript and plain text stay close to the input size.
 - Not fixed from the triage, because they only cost bytes: JSON script bodies are not minified (#21), and whitespace is not collapsed across inline element boundaries (#23).
 
 ## Verification

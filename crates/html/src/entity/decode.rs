@@ -23,6 +23,7 @@ use crate::common::gen::entities::EntityType;
 use crate::common::gen::entities::ENTITY;
 use crate::common::pattern::TrieNodeMatch;
 use crate::common::search::memchr;
+use std::borrow::Cow;
 use std::char::from_u32;
 
 enum Decoded {
@@ -151,7 +152,11 @@ fn parse_entity(code: &[u8], in_attr_val: bool) -> ParsedEntity {
   }
 }
 
-pub fn decode_entities(mut code: &[u8], in_attr_val: bool) -> Vec<u8> {
+/// `code` with its character references decoded, borrowed when it has none.
+pub fn decode_entities(mut code: &[u8], in_attr_val: bool) -> Cow<'_, [u8]> {
+  if memchr(b'&', code).is_none() {
+    return Cow::Borrowed(code);
+  };
   let mut res = Vec::<u8>::new();
   while !code.is_empty() {
     let (before, matched) = match memchr(b'&', code) {
@@ -174,5 +179,5 @@ pub fn decode_entities(mut code: &[u8], in_attr_val: bool) -> Vec<u8> {
       code = &code[read_len..];
     };
   }
-  res
+  Cow::Owned(res)
 }

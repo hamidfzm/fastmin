@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 static COMMENT_END: LazyLock<Searcher> =
   LazyLock::new(|| SearcherBuilder::new().build(["-->", "--!>"]).unwrap());
 
-pub fn parse_comment(code: &mut Code) -> NodeData {
+pub fn parse_comment<'c>(code: &mut Code<'c>) -> NodeData<'c> {
   debug_assert!(code.as_slice().starts_with(b"<!--"));
   code.shift(4);
   // `<!-->` and `<!--->` are empty comments to browsers, and `--!>` also ends one.
@@ -19,7 +19,7 @@ pub fn parse_comment(code: &mut Code) -> NodeData {
       None => (code.rem(), 0),
     },
   };
-  let data = code.copy_and_shift(len);
+  let data = code.borrow_and_shift(len);
   // It might be EOF.
   code.shift(matched);
   NodeData::Comment {

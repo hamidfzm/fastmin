@@ -55,6 +55,11 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
   } else {
     src
   };
+  // Spans into the document's arrays are 32-bit; each node or attribute
+  // takes at least a byte of input, so this bound keeps them in range.
+  if input.len() > u32::MAX as usize {
+    return src.to_vec();
+  };
   let mut code = Code::new_with_opts(
     input,
     ParseOpts {
@@ -64,8 +69,8 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
   );
   let parsed = parse_content(&mut code, Namespace::Html, EMPTY_SLICE, EMPTY_SLICE);
   if code.unsupported
-    || content_after_closed_body(&parsed.children)
-    || noscript_could_end_early(&parsed.children, false)
+    || content_after_closed_body(&code.doc, parsed.children)
+    || noscript_could_end_early(&code.doc, parsed.children, false)
   {
     // Malformed nesting that browsers repair with machinery this parser does
     // not model (see parse/tree.rs): unminified is better than different.
@@ -75,6 +80,7 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
   minify_content(
     cfg,
     &mut out,
+    &mut code.doc,
     Namespace::Html,
     false,
     EMPTY_SLICE,
@@ -83,10 +89,12 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
   // Minifying can form a `</noscript` that was not there (whitespace
   // removed from a value, an end tag written for an SVG element), so the
   // output must pass the same noscript checks as the input.
+  let opts = code.opts.clone();
+  drop(code);
   if out.windows(9).any(|w| w.eq_ignore_ascii_case(b"<noscript")) {
-    let mut check = Code::new_with_opts(&out, code.opts);
+    let mut check = Code::new_with_opts(&out, opts);
     let reparsed = parse_content(&mut check, Namespace::Html, EMPTY_SLICE, EMPTY_SLICE);
-    if check.noscript_mismatch || noscript_could_end_early(&reparsed.children, false) {
+    if check.noscript_mismatch || noscript_could_end_early(&check.doc, reparsed.children, false) {
       return src.to_vec();
     };
   };
@@ -97,8 +105,8 @@ pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
 pub fn canonicalise<T: Write>(out: &mut T, src: &[u8]) -> std::io::Result<()> {
   let mut code = Code::new(src);
   let parsed = parse_content(&mut code, Namespace::Html, EMPTY_SLICE, EMPTY_SLICE);
-  for c in parsed.children {
-    c14n_serialise_ast(out, &c)?;
+  for c in code.doc.children(parsed.children) {
+    c14n_serialise_ast(out, &code.doc, c)?;
   }
   Ok(())
 }
@@ -106,9 +114,10 @@ pub fn canonicalise<T: Write>(out: &mut T, src: &[u8]) -> std::io::Result<()> {
 /// Browsers keep the body open after `</body>` and `</html>`: text and
 /// elements that follow are appended to it, next to its last text. This
 /// parser closes it instead, so such documents are not modelled.
-fn content_after_closed_body(nodes: &[ast::NodeData]) -> bool {
+fn content_after_closed_body(doc: &ast::Doc, root: ast::Span) -> bool {
+  let nodes = doc.children(root);
   use ast::{ElementClosingTag, NodeData};
-  let closed = |n: &NodeData, tag: &[u8]| matches!(n, NodeData::Element { name, closing_tag: ElementClosingTag::Present, namespace: Namespace::Html, .. } if name == tag);
+  let closed = |n: &NodeData, tag: &[u8]| matches!(n, NodeData::Element { name, closing_tag: ElementClosingTag::Present, namespace: Namespace::Html, .. } if **name == *tag);
   let content = |n: &NodeData| match n {
     NodeData::Text { value } => value.iter().any(|c| !c.is_ascii_whitespace()),
     NodeData::Element { .. } | NodeData::Opaque { .. } => true,
@@ -128,7 +137,7 @@ fn content_after_closed_body(nodes: &[ast::NodeData]) -> bool {
         children,
         namespace: Namespace::Html,
         ..
-      } if name == b"html" => after(children, b"body"),
+      } if **name == *b"html" => after(doc.children(*children), b"body"),
       _ => false,
     })
 }
@@ -137,10 +146,10 @@ fn content_after_closed_body(nodes: &[ast::NodeData]) -> bool {
 /// `</noscript`. Text is written back with `<` escaped, but attribute values
 /// and `textarea` or `title` text keep a decoded `<`, so `&lt;/noscript&gt;`
 /// there would end the element early and turn what follows into markup.
-fn noscript_could_end_early(nodes: &[ast::NodeData], inside: bool) -> bool {
+fn noscript_could_end_early(doc: &ast::Doc, nodes: ast::Span, inside: bool) -> bool {
   use ast::NodeData;
   let ends = |v: &[u8]| v.windows(10).any(|w| w.eq_ignore_ascii_case(b"</noscript"));
-  nodes.iter().any(|n| match n {
+  doc.children(nodes).iter().any(|n| match n {
     NodeData::Element {
       name,
       namespace,
@@ -148,9 +157,13 @@ fn noscript_could_end_early(nodes: &[ast::NodeData], inside: bool) -> bool {
       children,
       ..
     } => {
-      let inside = inside || (*namespace == Namespace::Html && name == b"noscript");
-      (inside && attributes.values().any(|v| ends(v.as_slice())))
-        || noscript_could_end_early(children, inside)
+      let inside = inside || (*namespace == Namespace::Html && **name == *b"noscript");
+      (inside
+        && doc
+          .attributes(*attributes)
+          .values()
+          .any(|v| ends(v.as_slice())))
+        || noscript_could_end_early(doc, *children, inside)
     }
     NodeData::RcdataContent { text, .. } => inside && ends(text),
     _ => false,

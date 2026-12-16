@@ -11,8 +11,9 @@
 //! unminified rather than changed.
 
 use crate::common::spec::tag::ns::Namespace;
+use std::borrow::Cow;
 
-pub type OpenElements = Vec<(Vec<u8>, Namespace)>;
+pub type OpenElements<'a> = Vec<(Cow<'a, [u8]>, Namespace)>;
 
 pub enum Action {
   /// The browser ignores the tag.
@@ -192,7 +193,7 @@ fn in_scope(open: &OpenElements, scope: Scope, is_target: impl Fn(&[u8]) -> bool
 /// caption clears them, so those are fine.
 fn close_above(open: &OpenElements, k: usize) -> Action {
   let clears_formatting = matches!(
-    open[k].0.as_slice(),
+    open[k].0.as_ref(),
     b"td" | b"th" | b"caption" | b"applet" | b"marquee" | b"object" | b"template"
   );
   if !clears_formatting
@@ -214,14 +215,14 @@ pub fn end_tag(open: &OpenElements, name: &[u8]) -> Action {
     if *ns == Namespace::Html {
       break;
     };
-    if n == name {
+    if **n == *name {
       return close_above(open, i);
     };
   }
   let is_open = || {
     open
       .iter()
-      .any(|(n, ns)| *ns == Namespace::Html && n == name)
+      .any(|(n, ns)| *ns == Namespace::Html && **n == *name)
   };
   let target = match name {
     b"br" => return Action::Br,
@@ -253,7 +254,7 @@ pub fn end_tag(open: &OpenElements, name: &[u8]) -> Action {
     // Pops up to the nearest template, whatever scope is in between.
     b"template" => open
       .iter()
-      .rposition(|(n, ns)| *ns == Namespace::Html && n == b"template"),
+      .rposition(|(n, ns)| *ns == Namespace::Html && **n == *b"template"),
     b"td" | b"th" | b"tr" | b"tbody" | b"thead" | b"tfoot" | b"table" | b"caption"
     | b"colgroup" => {
       match in_scope(open, Scope::Table, |n| n == name) {
@@ -262,7 +263,7 @@ pub fn end_tag(open: &OpenElements, name: &[u8]) -> Action {
         None
           if open
             .iter()
-            .any(|(n, ns)| *ns == Namespace::Html && n == b"table") =>
+            .any(|(n, ns)| *ns == Namespace::Html && **n == *b"table") =>
         {
           return Action::Unsupported
         }
@@ -287,7 +288,7 @@ pub fn end_tag(open: &OpenElements, name: &[u8]) -> Action {
       // "Any other end tag": the nearest match, unless a special element comes first.
       let mut found = None;
       for (i, (n, ns)) in open.iter().enumerate().rev() {
-        if *ns == Namespace::Html && n == name {
+        if *ns == Namespace::Html && **n == *name {
           found = Some(i);
           break;
         };
@@ -363,10 +364,10 @@ pub fn start_tag(open: &OpenElements, name: &[u8], no_quirks: bool) -> Option<Ac
   };
   if !item.is_empty() {
     for (i, (n, ns)) in open.iter().enumerate().rev() {
-      if *ns == Namespace::Html && item.contains(&n.as_slice()) {
+      if *ns == Namespace::Html && item.contains(&n.as_ref()) {
         return Some(close_above(open, i));
       };
-      if is_special(n, *ns) && !matches!(n.as_slice(), b"address" | b"div" | b"p") {
+      if is_special(n, *ns) && !matches!(n.as_ref(), b"address" | b"div" | b"p") {
         break;
       };
     }
@@ -394,10 +395,10 @@ pub fn start_tag(open: &OpenElements, name: &[u8], no_quirks: bool) -> Option<Ac
 mod tests {
   use super::*;
 
-  fn open(names: &[&str]) -> OpenElements {
+  fn open<'a>(names: &[&'a str]) -> OpenElements<'a> {
     names
       .iter()
-      .map(|n| (n.as_bytes().to_vec(), Namespace::Html))
+      .map(|n| (n.as_bytes().into(), Namespace::Html))
       .collect()
   }
 
@@ -464,13 +465,13 @@ mod tests {
   #[test]
   fn foreign_end_tags() {
     let svg = vec![
-      (b"svg".to_vec(), Namespace::Svg),
-      (b"g".to_vec(), Namespace::Svg),
+      (b"svg"[..].into(), Namespace::Svg),
+      (b"g"[..].into(), Namespace::Svg),
     ];
     assert!(matches!(end_tag(&svg, b"svg"), Action::CloseAncestor));
     let math = vec![
-      (b"math".to_vec(), Namespace::MathMl),
-      (b"mi".to_vec(), Namespace::MathMl),
+      (b"math"[..].into(), Namespace::MathMl),
+      (b"mi"[..].into(), Namespace::MathMl),
     ];
     assert!(matches!(end_tag(&math, b"math"), Action::CloseAncestor));
   }

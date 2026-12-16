@@ -1,4 +1,9 @@
+use crate::ast::span;
+use crate::ast::Doc;
+use crate::ast::NodeData;
+use crate::ast::Span;
 use crate::common::gen::codepoints::Lookup;
+use std::borrow::Cow;
 
 pub mod bang;
 pub mod comment;
@@ -31,7 +36,7 @@ pub struct Code<'c> {
   pub seen_body_open: bool,
 
   /// Open elements, innermost last; mirrors the recursive parse.
-  pub open: tree::OpenElements,
+  pub open: tree::OpenElements<'c>,
   /// Set when the input needs tree-building rules this parser does not
   /// model; the caller then keeps the input as is.
   pub unsupported: bool,
@@ -43,6 +48,11 @@ pub struct Code<'c> {
   /// Set when a `<noscript>` would end in different places with scripting
   /// on (raw text) and off (markup).
   pub noscript_mismatch: bool,
+  /// The nodes and attributes parsed so far.
+  pub doc: Doc<'c>,
+  /// Children of the elements being parsed, innermost last, until each
+  /// element ends and its children move to `doc` as one run.
+  pub stack: Vec<NodeData<'c>>,
 }
 
 #[derive(Copy, Clone)]
@@ -63,7 +73,28 @@ impl<'c> Code<'c> {
       body_started: false,
       noscript_mismatch: false,
       unsupported: false,
+      doc: Doc {
+        // Most pages have a node per 20 to 40 bytes; reserving for that
+        // avoids copying the arrays as they grow.
+        nodes: Vec::with_capacity(code.len() / 32),
+        attrs: Vec::with_capacity(code.len() / 64),
+      },
+      stack: Vec::new(),
     }
+  }
+
+  /// Moves the nodes pushed to `stack` since `base` into `doc`, as one run
+  /// of siblings.
+  pub fn finish_children(&mut self, base: usize) -> Span {
+    let start = self.doc.nodes.len();
+    self.doc.nodes.extend(self.stack.drain(base..));
+    span(start, self.doc.nodes.len())
+  }
+
+  /// Adds `node` to `doc` as the only child of an element.
+  pub fn only_child(&mut self, node: NodeData<'c>) -> Span {
+    self.doc.nodes.push(node);
+    span(self.doc.nodes.len() - 1, self.doc.nodes.len())
   }
 
   pub fn new(code: &[u8]) -> Code<'_> {
@@ -130,17 +161,18 @@ impl<'c> Code<'c> {
     self.next += n;
   }
 
-  pub fn slice_and_shift(&mut self, n: usize) -> &[u8] {
+  pub fn slice_and_shift(&mut self, n: usize) -> &'c [u8] {
     let str = &self.code[self.next..self.next + n];
     self.next += n;
     str
   }
 
-  pub fn copy_and_shift(&mut self, n: usize) -> Vec<u8> {
-    self.slice_and_shift(n).to_vec()
+  /// The next `n` bytes, borrowed from the input.
+  pub fn borrow_and_shift(&mut self, n: usize) -> Cow<'c, [u8]> {
+    Cow::Borrowed(self.slice_and_shift(n))
   }
 
-  pub fn copy_and_shift_while_in_lookup(&mut self, lookup: &'static Lookup) -> Vec<u8> {
+  pub fn slice_and_shift_while_in_lookup(&mut self, lookup: &'static Lookup) -> &'c [u8] {
     let mut len = 0;
     loop {
       match self.code.get(self.next + len) {
@@ -148,10 +180,10 @@ impl<'c> Code<'c> {
         _ => break,
       };
     }
-    self.copy_and_shift(len)
+    self.slice_and_shift(len)
   }
 
-  pub fn slice_and_shift_while_not_in_lookup(&mut self, lookup: &'static Lookup) -> &[u8] {
+  pub fn slice_and_shift_while_not_in_lookup(&mut self, lookup: &'static Lookup) -> &'c [u8] {
     let mut len = 0;
     loop {
       match self.code.get(self.next + len) {
