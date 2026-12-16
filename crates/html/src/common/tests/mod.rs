@@ -540,3 +540,25 @@ pub fn all_strings(symbols: &[&[u8]], len: usize) -> Vec<Vec<u8>> {
   }
   all
 }
+
+#[test]
+fn test_hash_reads_a_bounded_prefix() {
+  use std::hash::BuildHasher;
+  let hash = |k: &[u8]| std::hash::BuildHasherDefault::<super::Fx>::default().hash_one(k);
+  let mut long = vec![b'a'; 100_000];
+  let before = hash(&long);
+  *long.last_mut().unwrap() = b'b';
+  assert_eq!(hash(&long), before);
+  assert_ne!(hash(b"ab"), hash(b"ba"));
+}
+
+#[test]
+fn test_long_tag_name_with_many_children_is_linear() {
+  // Each child start tag looks up the parent's name; 0.38 MB took about
+  // 2 s in release builds when the whole name was hashed.
+  let name = "x".repeat(128_000);
+  let src = format!("<{name}>{}</{name}>", "<b>a</b>".repeat(16_000));
+  let start = std::time::Instant::now();
+  crate::minify(src.as_bytes(), &crate::cfg::Cfg::new());
+  assert!(start.elapsed() < std::time::Duration::from_secs(5));
+}

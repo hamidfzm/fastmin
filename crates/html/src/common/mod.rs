@@ -17,7 +17,9 @@ impl std::hash::Hasher for Fx {
   }
 
   fn write(&mut self, bytes: &[u8]) {
-    for &b in bytes {
+    // Table keys are at most 26 bytes, and the map still compares whole
+    // keys; hashing all of a long input name made lookups cost its length.
+    for &b in bytes.iter().take(32) {
       self.write_u8(b);
     }
   }
