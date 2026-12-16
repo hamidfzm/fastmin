@@ -4,7 +4,7 @@ use crate::common::search::find_end_tag;
 use crate::parse::content::ParsedContent;
 use crate::parse::Code;
 
-pub fn parse_script_content(code: &mut Code, lang: ScriptOrStyleLang) -> ParsedContent {
+pub fn parse_script_content<'c>(code: &mut Code<'c>, lang: ScriptOrStyleLang) -> ParsedContent<'c> {
   let (len, closing_tag_omitted) = match find_end_tag(code.as_slice(), b"script") {
     Some(m) => (m, false),
     None => (code.rem(), true),
@@ -12,14 +12,14 @@ pub fn parse_script_content(code: &mut Code, lang: ScriptOrStyleLang) -> ParsedC
   ParsedContent {
     closing_tag_omitted,
     children: vec![NodeData::ScriptOrStyleContent {
-      code: code.copy_and_shift(len),
+      code: code.borrow_and_shift(len),
       lang,
     }],
   }
 }
 
 /// Raw text up to `</name`, or to the end for `plaintext`, kept byte for byte.
-pub fn parse_raw_text_content(code: &mut Code, name: &[u8]) -> ParsedContent {
+pub fn parse_raw_text_content<'c>(code: &mut Code<'c>, name: &[u8]) -> ParsedContent<'c> {
   let end = if name == b"plaintext" {
     None
   } else {
@@ -32,7 +32,7 @@ pub fn parse_raw_text_content(code: &mut Code, name: &[u8]) -> ParsedContent {
   ParsedContent {
     closing_tag_omitted,
     children: vec![NodeData::ScriptOrStyleContent {
-      code: code.copy_and_shift(len),
+      code: code.borrow_and_shift(len),
       lang: ScriptOrStyleLang::Data,
     }],
   }

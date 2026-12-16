@@ -11,6 +11,7 @@ use crate::minify::attr::AttrMinified;
 use crate::minify::content::is_kept_non_content;
 use crate::minify::content::minify_content;
 use crate::minify::content::sets_display;
+use std::borrow::Cow;
 
 #[allow(clippy::too_many_arguments)]
 pub fn minify_element(
@@ -25,10 +26,10 @@ pub fn minify_element(
   // If the last node of the parent is an element and it's this one.
   is_last_child_text_or_element_node: bool,
   tag_name: &[u8],
-  attributes: AttrMap,
-  raw_attributes: Option<Vec<u8>>,
+  attributes: AttrMap<'_>,
+  raw_attributes: Option<Cow<'_, [u8]>>,
   closing_tag: ElementClosingTag,
-  children: Vec<NodeData>,
+  children: Vec<NodeData<'_>>,
 ) {
   // Output quoted attributes, followed by unquoted, to optimise space omission between attributes.
   let mut quoted = Vec::new();

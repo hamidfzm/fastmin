@@ -12,6 +12,7 @@ use crate::common::whitespace::right_trim;
 use crate::entity::encode::encode_entities;
 use crate::entity::encode::encodes_as_is;
 use crate::Cfg;
+use std::borrow::Cow;
 use std::str::from_utf8;
 use std::sync::LazyLock;
 
@@ -251,15 +252,15 @@ static WHATWG_SINGLE_QUOTED_REPLACER: LazyLock<Replacer> =
   LazyLock::new(build_whatwg_single_quoted_replacer);
 static WHATWG_UNQUOTED_REPLACER: LazyLock<Replacer> = LazyLock::new(build_whatwg_unquoted_replacer);
 
-pub struct AttrMinifiedValue {
+pub struct AttrMinifiedValue<'a> {
   quoted: bool,
   prefix: &'static [u8],
-  data: Vec<u8>,
+  data: Cow<'a, [u8]>,
   start: usize,
   suffix: &'static [u8],
 }
 
-impl AttrMinifiedValue {
+impl AttrMinifiedValue<'_> {
   pub fn quoted(&self) -> bool {
     self.quoted
   }
@@ -282,28 +283,34 @@ impl AttrMinifiedValue {
   }
 }
 
-pub fn encode_using_double_quotes(val: &[u8], must_end_with_semicolon: bool) -> AttrMinifiedValue {
+pub fn encode_using_double_quotes(
+  val: &[u8],
+  must_end_with_semicolon: bool,
+) -> AttrMinifiedValue<'static> {
   AttrMinifiedValue {
     quoted: true,
     prefix: b"\"",
     data: if must_end_with_semicolon {
-      WHATWG_DOUBLE_QUOTED_REPLACER.replace_all(val)
+      WHATWG_DOUBLE_QUOTED_REPLACER.replace_all(val).into()
     } else {
-      DOUBLE_QUOTED_REPLACER.replace_all(val)
+      DOUBLE_QUOTED_REPLACER.replace_all(val).into()
     },
     start: 0,
     suffix: b"\"",
   }
 }
 
-pub fn encode_using_single_quotes(val: &[u8], must_end_with_semicolon: bool) -> AttrMinifiedValue {
+pub fn encode_using_single_quotes(
+  val: &[u8],
+  must_end_with_semicolon: bool,
+) -> AttrMinifiedValue<'static> {
   AttrMinifiedValue {
     quoted: true,
     prefix: b"'",
     data: if must_end_with_semicolon {
-      WHATWG_SINGLE_QUOTED_REPLACER.replace_all(val)
+      WHATWG_SINGLE_QUOTED_REPLACER.replace_all(val).into()
     } else {
-      SINGLE_QUOTED_REPLACER.replace_all(val)
+      SINGLE_QUOTED_REPLACER.replace_all(val).into()
     },
     start: 0,
     suffix: b"'",
@@ -314,12 +321,12 @@ pub fn encode_unquoted(
   val: &[u8],
   must_end_with_semicolon: bool,
   no_illegal_chars: bool,
-) -> AttrMinifiedValue {
+) -> AttrMinifiedValue<'static> {
   if must_end_with_semicolon {
     AttrMinifiedValue {
       quoted: false,
       prefix: b"",
-      data: WHATWG_UNQUOTED_REPLACER.replace_all(val),
+      data: WHATWG_UNQUOTED_REPLACER.replace_all(val).into(),
       start: 0,
       suffix: b"",
     }
@@ -327,7 +334,7 @@ pub fn encode_unquoted(
     AttrMinifiedValue {
       quoted: false,
       prefix: b"",
-      data: SEMI_WHATWG_UNQUOTED_REPLACER.replace_all(val),
+      data: SEMI_WHATWG_UNQUOTED_REPLACER.replace_all(val).into(),
       start: 0,
       suffix: b"",
     }
@@ -348,20 +355,20 @@ pub fn encode_unquoted(
     AttrMinifiedValue {
       quoted: false,
       prefix,
-      data,
+      data: data.into(),
       start,
       suffix: b"",
     }
   }
 }
 
-pub enum AttrMinified {
+pub enum AttrMinified<'a> {
   Redundant,
   NoValue,
-  Value(AttrMinifiedValue),
+  Value(AttrMinifiedValue<'a>),
 }
 
-pub fn minify_attr(
+pub fn minify_attr<'a>(
   cfg: &Cfg,
   ns: Namespace,
   tag: &[u8],
@@ -371,8 +378,8 @@ pub fn minify_attr(
   // browsers consult only when `type` is absent.
   is_script_with_language: bool,
   name: &[u8],
-  mut value_raw: Vec<u8>,
-) -> AttrMinified {
+  mut value_raw: Cow<'a, [u8]>,
+) -> AttrMinified<'a> {
   let attr_cfg = ATTRS.get(ns, tag, name);
 
   // An attribute at its default value, or empty where empty means the
@@ -421,7 +428,7 @@ pub fn minify_attr(
       .ok()
       .and_then(fastmin_css::minify_declarations)
     {
-      value_raw = min.into_bytes();
+      value_raw = Cow::Owned(min.into_bytes());
     };
   }
 
@@ -432,11 +439,11 @@ pub fn minify_attr(
   } else {
     Vec::new()
   };
-  let cmp = if should_lowercase { &cmp } else { &value_raw };
+  let cmp: &[u8] = if should_lowercase { &cmp } else { &value_raw };
 
   if may_omit
     && ((value_raw.is_empty() && redundant_if_empty)
-      || default_value.filter(|dv| dv == cmp).is_some()
+      || default_value.filter(|dv| *dv == cmp).is_some()
       || (tag == b"script"
         && name == b"type"
         // Browsers strip whitespace before matching; a blank type is not JavaScript.
@@ -487,7 +494,7 @@ pub(crate) fn quote_as_is(value: &[u8]) -> Option<&'static [u8]> {
   }
 }
 
-pub(crate) fn encode_value(cfg: &Cfg, value_raw: &[u8]) -> AttrMinifiedValue {
+pub(crate) fn encode_value(cfg: &Cfg, value_raw: &[u8]) -> AttrMinifiedValue<'static> {
   let must_end_with_semicolon = !cfg.allow_optimal_entities;
   let encoded = encode_entities(value_raw, true, must_end_with_semicolon);
 

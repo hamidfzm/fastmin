@@ -28,13 +28,20 @@ use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::str::from_utf8;
 
-fn parse_tag_name(code: &mut Code) -> Vec<u8> {
+/// `name` lowercased, borrowed when it has no capitals.
+fn lowercase(name: &[u8]) -> Cow<'_, [u8]> {
+  if name.iter().any(u8::is_ascii_uppercase) {
+    name.to_ascii_lowercase().into()
+  } else {
+    name.into()
+  }
+}
+
+fn parse_tag_name<'c>(code: &mut Code<'c>) -> Cow<'c, [u8]> {
   debug_assert!(code.as_slice().starts_with(b"<"));
   code.shift(1);
   code.shift_if_next(b'/');
-  let mut name = code.copy_and_shift_while_in_lookup(TAG_NAME_CHAR);
-  name.make_ascii_lowercase();
-  name
+  lowercase(code.slice_and_shift_while_in_lookup(TAG_NAME_CHAR))
 }
 
 /// The name of the tag at the cursor, lowercased, without moving the cursor.
@@ -43,26 +50,21 @@ pub fn peek_tag_name<'c>(code: &Code<'c>) -> Cow<'c, [u8]> {
   let s = code.as_slice();
   debug_assert!(s.starts_with(b"<"));
   let s = &s[1 + usize::from(s.get(1) == Some(&b'/'))..];
-  let s = &s[..s.iter().position(|&c| !TAG_NAME_CHAR[c]).unwrap_or(s.len())];
-  if s.iter().any(u8::is_ascii_uppercase) {
-    s.to_ascii_lowercase().into()
-  } else {
-    s.into()
-  }
+  lowercase(&s[..s.iter().position(|&c| !TAG_NAME_CHAR[c]).unwrap_or(s.len())])
 }
 
 // Derive Eq for testing.
 #[derive(Eq, PartialEq)]
-pub struct ParsedTag {
-  pub attributes: AttrMap,
-  pub name: Vec<u8>,
+pub struct ParsedTag<'c> {
+  pub attributes: AttrMap<'c>,
+  pub name: Cow<'c, [u8]>,
   pub self_closing: bool,
-  pub raw_attributes: Option<Vec<u8>>,
+  pub raw_attributes: Option<Cow<'c, [u8]>>,
   /// The input ended before the tag's `>`; browsers drop such a tag.
   pub truncated: bool,
 }
 
-impl Debug for ParsedTag {
+impl Debug for ParsedTag<'_> {
   fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
     f.write_fmt(format_args!("<{}", from_utf8(&self.name).unwrap()))?;
     let mut attrs = self.attributes.iter().collect::<Vec<_>>();
@@ -78,10 +80,10 @@ impl Debug for ParsedTag {
 }
 
 // While not valid, attributes in closing tags still need to be parsed (and then discarded) as attributes e.g. `</div x=">">`, which is why this function is used for both opening and closing tags.
-pub fn parse_tag(code: &mut Code) -> ParsedTag {
+pub fn parse_tag<'c>(code: &mut Code<'c>) -> ParsedTag<'c> {
   let elem_name = parse_tag_name(code);
   if let Some(len) = templated_tag_len(code) {
-    let raw = code.copy_and_shift(len);
+    let raw = code.borrow_and_shift(len);
     code.shift(1);
     return ParsedTag {
       attributes: Default::default(),
@@ -104,21 +106,17 @@ pub fn parse_tag(code: &mut Code) -> ParsedTag {
       // End of tag.
       break;
     };
-    let mut attr_name = Vec::new();
     // An attribute name can start with `=`, but ends at the next whitespace, `=`, `/`, or `>`.
-    if let Some(c) = code.shift_if_next_not_in_lookup(WHITESPACE_OR_SLASH) {
-      attr_name.push(c);
-    };
-    attr_name.extend_from_slice(
-      code.slice_and_shift_while_not_in_lookup(WHITESPACE_OR_SLASH_OR_EQUALS_OR_RIGHT_CHEVRON),
-    );
+    let rest = code.as_slice();
+    code.shift_if_next_not_in_lookup(WHITESPACE_OR_SLASH);
+    code.slice_and_shift_while_not_in_lookup(WHITESPACE_OR_SLASH_OR_EQUALS_OR_RIGHT_CHEVRON);
+    let attr_name = lowercase(&rest[..rest.len() - code.rem()]);
     debug_assert!(!attr_name.is_empty());
     // An attribute named `=…` would give a preceding valueless attribute a
     // value once written back; such tags are kept as written.
     if attr_name[0] == b'=' {
       code.unsupported = true;
     };
-    attr_name.make_ascii_lowercase();
     // See comment for WHITESPACE_OR_SLASH in codepoints.ts for details of complex attr parsing.
     code.shift_while_in_lookup(WHITESPACE);
     let has_value = code.shift_if_next(b'=');
@@ -126,7 +124,7 @@ pub fn parse_tag(code: &mut Code) -> ParsedTag {
     let attr_value = if !has_value {
       AttrVal {
         quote: None,
-        value: Vec::new(),
+        value: Cow::Borrowed(b""),
       }
     } else {
       // TODO Replace ATTR_QUOTE with direct comparison.
@@ -218,7 +216,7 @@ fn trimmed_lowercase(v: &[u8]) -> Vec<u8> {
 /// element": an empty `type` (or none, and no `language`) is JavaScript, the
 /// value is trimmed and compared case-insensitively, and anything that is not
 /// a JavaScript MIME type or `module` is data that never runs.
-fn script_lang(attributes: &AttrMap) -> ScriptOrStyleLang {
+fn script_lang(attributes: &AttrMap<'_>) -> ScriptOrStyleLang {
   let typ = match (
     attributes.get(b"type".as_ref()),
     attributes.get(b"language".as_ref()),
@@ -245,7 +243,7 @@ fn script_lang(attributes: &AttrMap) -> ScriptOrStyleLang {
 /// stack, which fits every default thread stack Python uses (1 MiB on musl).
 pub const MAX_DEPTH: usize = 256;
 
-pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData {
+pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> NodeData<'c> {
   let ParsedTag {
     name: elem_name,
     attributes,
@@ -254,7 +252,9 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
     truncated,
   } = parse_tag(code);
   if truncated {
-    return NodeData::Text { value: Vec::new() };
+    return NodeData::Text {
+      value: Cow::Borrowed(b""),
+    };
   };
 
   let ns = ns.of_element(&elem_name);
@@ -267,18 +267,16 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
       closing_tag: ElementClosingTag::SelfClosing,
       name: elem_name,
       namespace: ns,
-      next_sibling_element_name: Vec::new(),
       raw_attributes,
     };
   };
-  if VOID_TAGS.contains(elem_name.as_slice()) {
+  if VOID_TAGS.contains(elem_name.as_ref()) {
     return NodeData::Element {
       attributes,
       children: Vec::new(),
       closing_tag: ElementClosingTag::Void,
       name: elem_name,
       namespace: ns,
-      next_sibling_element_name: Vec::new(),
       raw_attributes,
     };
   };
@@ -289,12 +287,14 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
     // also bounds the recursion, so deep input cannot overflow the stack.
     code.unsupported = true;
     code.shift(code.rem());
-    return NodeData::Text { value: Vec::new() };
+    return NodeData::Text {
+      value: Cow::Borrowed(b""),
+    };
   };
   // With scripting on (the usual case) browsers read a noscript's content as
   // raw text up to the first `</noscript`; with it off, as markup. Both
   // readings must end the element in the same place.
-  let noscript_end = (ns == Namespace::Html && elem_name == b"noscript").then(|| {
+  let noscript_end = (ns == Namespace::Html && *elem_name == *b"noscript").then(|| {
     let s = code.as_slice();
     s.windows(11)
       .position(|w| {
@@ -306,7 +306,7 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
   // MathML `annotation-xml` holding HTML is an integration point, where HTML
   // start tags do not end the foreign content; that is not modelled.
   if ns == Namespace::MathMl
-    && elem_name == b"annotation-xml"
+    && *elem_name == *b"annotation-xml"
     && attributes.get(b"encoding".as_slice()).is_some_and(|v| {
       let v = v.as_slice().trim_ascii();
       v.eq_ignore_ascii_case(b"text/html") || v.eq_ignore_ascii_case(b"application/xhtml+xml")
@@ -319,7 +319,7 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
   let ParsedContent {
     closing_tag_omitted,
     children,
-  } = match (ns, elem_name.as_slice()) {
+  } = match (ns, elem_name.as_ref()) {
     // In SVG and MathML these are parsed as markup, so keep their bytes as they are.
     (Namespace::Svg | Namespace::MathMl, b"script") => {
       parse_script_content(code, ScriptOrStyleLang::Data)
@@ -341,7 +341,7 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
   // Template contents are a separate fragment, and with scripting on a
   // noscript in the head holds raw text: neither starts the body.
   if ns == Namespace::Html
-    && (elem_name == b"template" || (elem_name == b"noscript" && parent == b"head"))
+    && (*elem_name == *b"template" || (*elem_name == *b"noscript" && parent == b"head"))
   {
     code.body_started = body_started;
   };
@@ -369,7 +369,6 @@ pub fn parse_element(code: &mut Code, ns: Namespace, parent: &[u8]) -> NodeData 
     },
     name: elem_name,
     namespace: ns,
-    next_sibling_element_name: Vec::new(),
     raw_attributes,
   }
 }

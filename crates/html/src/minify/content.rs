@@ -24,6 +24,7 @@ use crate::minify::element::minify_element;
 use crate::minify::instruction::minify_instruction;
 use crate::minify::js::minify_js;
 use crate::minify::js::TopLevelMode;
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 fn build_optimal_chevron_replacer() -> Replacer {
@@ -80,9 +81,9 @@ fn is_drawn_element(n: &NodeData) -> bool {
   };
   *namespace != Namespace::Html
     || !(matches!(
-      name.as_slice(),
+      name.as_ref(),
       b"script" | b"style" | b"template" | b"link" | b"meta" | b"base" | b"title"
-    ) || (name == b"dialog" && !attributes.contains_key(b"open".as_slice()))
+    ) || (**name == *b"dialog" && !attributes.contains_key(b"open".as_slice()))
       || attributes
         .get(b"hidden".as_slice())
         .is_some_and(|v| !v.as_slice().eq_ignore_ascii_case(b"until-found")))
@@ -107,7 +108,7 @@ pub fn is_kept_non_content(cfg: &Cfg, n: &NodeData) -> bool {
 /// (`display`, `float`, `position`). Such an element is treated as inline,
 /// which keeps the whitespace around and inside it: safe whatever the
 /// layout turns out to be.
-pub fn sets_display(attributes: &AttrMap) -> bool {
+pub fn sets_display(attributes: &AttrMap<'_>) -> bool {
   attributes.get(b"style".as_slice()).is_some_and(|v| {
     let v = v.as_slice().to_ascii_lowercase();
     [&b"display"[..], b"float", b"position"]
@@ -128,7 +129,7 @@ pub fn minify_content(
   descendant_of_pre: bool,
   // Use empty slice if none.
   parent: &[u8],
-  mut nodes: Vec<NodeData>,
+  mut nodes: Vec<NodeData<'_>>,
 ) {
   let &WhitespaceMinification {
     collapse,
@@ -170,20 +171,16 @@ pub fn minify_content(
 
   let mut found_first_text_or_elem = false;
   let mut index_of_last_nonempty_text_or_elem: isize = -1;
+  // For each element, the name of the next sibling if that is an element and
+  // no text or kept comment comes between them; empty otherwise.
+  let mut next_sibling_element_name = vec![Cow::Borrowed(&b""[..]); nodes.len()];
   for i in 0..nodes.len() {
-    let (previous_nodes, next_nodes) = nodes.split_at_mut(i);
-    let (n, _) = next_nodes.split_first_mut().unwrap();
+    let n = &mut nodes[i];
     match n {
       NodeData::Element { name, .. } => {
         if index_of_last_nonempty_text_or_elem > -1 {
-          if let NodeData::Element {
-            next_sibling_element_name,
-            ..
-          } = &mut previous_nodes[index_of_last_nonempty_text_or_elem as usize]
-          {
-            debug_assert!(next_sibling_element_name.is_empty());
-            next_sibling_element_name.extend_from_slice(name);
-          };
+          let prev = index_of_last_nonempty_text_or_elem as usize;
+          next_sibling_element_name[prev] = name.clone();
         };
         found_first_text_or_elem = true;
         index_of_last_nonempty_text_or_elem = i as isize;
@@ -216,7 +213,7 @@ pub fn minify_content(
           && ((destroy_whole && (ns != Namespace::Html || prev.is_none() || next.is_none()))
             || (collapse && (after_space || prev == Some(true) || next == Some(true))))
         {
-          value.clear();
+          *value = Cow::Borrowed(b"");
         } else if collapse {
           collapse_whitespace(value);
         };
@@ -255,7 +252,7 @@ pub fn minify_content(
       .iter_mut()
       .find(|n| matches!(n, NodeData::Text { .. }))
     {
-      value.push(b' ');
+      value.to_mut().push(b' ');
     };
   };
 
@@ -269,10 +266,15 @@ pub fn minify_content(
       NodeData::Text { .. } => match last_text {
         None => last_text = Some(i),
         Some(j) => {
-          let moved = std::mem::replace(&mut nodes[i], NodeData::Text { value: Vec::new() });
+          let moved = std::mem::replace(
+            &mut nodes[i],
+            NodeData::Text {
+              value: Cow::Borrowed(b""),
+            },
+          );
           if let (NodeData::Text { value: tail }, NodeData::Text { value }) = (moved, &mut nodes[j])
           {
-            value.extend_from_slice(&tail);
+            value.to_mut().extend_from_slice(&tail);
           };
         }
       },
@@ -311,7 +313,6 @@ pub fn minify_content(
         closing_tag,
         name,
         namespace: child_ns,
-        next_sibling_element_name,
         raw_attributes,
       } => minify_element(
         cfg,
@@ -319,7 +320,7 @@ pub fn minify_content(
         descendant_of_pre,
         child_ns,
         parent,
-        &next_sibling_element_name,
+        &next_sibling_element_name[i],
         (i as isize) == index_of_last_nonempty_text_or_elem,
         &name,
         attributes,

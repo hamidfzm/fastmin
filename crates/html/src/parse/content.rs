@@ -19,6 +19,7 @@ use crate::parse::element::peek_tag_name;
 use crate::parse::instruction::parse_instruction;
 use crate::parse::tree;
 use crate::parse::Code;
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 #[derive(Copy, Clone, Eq, PartialEq)]
@@ -237,18 +238,18 @@ static CLOSING_BRACE_PERCENT: LazyLock<Searcher> =
 static CLOSING_CHEVRON_PERCENT: LazyLock<Searcher> =
   LazyLock::new(|| SearcherBuilder::new().build(["%>"]).unwrap());
 
-pub struct ParsedContent {
-  pub children: Vec<NodeData>,
+pub struct ParsedContent<'c> {
+  pub children: Vec<NodeData<'c>>,
   pub closing_tag_omitted: bool,
 }
 
 // Use empty slice for `grandparent` or `parent` if none.
-pub fn parse_content(
-  code: &mut Code,
+pub fn parse_content<'c>(
+  code: &mut Code<'c>,
   ns: Namespace,
   grandparent: &[u8],
   parent: &[u8],
-) -> ParsedContent {
+) -> ParsedContent<'c> {
   // We assume the closing tag has been omitted until we see one explicitly before EOF (or it has been omitted as per the spec).
   let mut closing_tag_omitted = true;
   let mut nodes = Vec::<NodeData>::new();
@@ -295,7 +296,7 @@ pub fn parse_content(
         };
       };
       match nodes.last_mut() {
-        Some(NodeData::Text { value }) => value.extend_from_slice(&text),
+        Some(NodeData::Text { value }) => value.to_mut().extend_from_slice(&text),
         _ => nodes.push(NodeData::Text { value: text }),
       };
     };
@@ -331,7 +332,7 @@ pub fn parse_content(
         && !code
           .open
           .iter()
-          .any(|(n, ns)| *ns == Namespace::Html && matches!(n.as_slice(), b"table" | b"template"))
+          .any(|(n, ns)| *ns == Namespace::Html && matches!(n.as_ref(), b"table" | b"template"))
       {
         // Outside a table, a document parse ignores table-part start tags,
         // but a fragment parsed in a table context (HTMX swaps a `<tr>`)
@@ -404,7 +405,7 @@ pub fn parse_content(
           .position(|w| w == b"]]>")
           .map_or(code.rem(), |m| m + 3);
         nodes.push(NodeData::Opaque {
-          raw_source: code.copy_and_shift(len),
+          raw_source: code.borrow_and_shift(len),
         });
       }
       Bang => nodes.push(parse_bang(code)),
@@ -429,10 +430,10 @@ pub fn parse_content(
       }
       // `</` at the end of the input is text to browsers.
       MalformedLeftChevronSlash if code.rem() == 2 => {
-        let text = code.copy_and_shift(2);
+        let text = code.borrow_and_shift(2);
         code.body_started = true;
         match nodes.last_mut() {
-          Some(NodeData::Text { value }) => value.extend_from_slice(&text),
+          Some(NodeData::Text { value }) => value.to_mut().extend_from_slice(&text),
           _ => nodes.push(NodeData::Text { value: text }),
         };
       }
@@ -449,7 +450,7 @@ pub fn parse_content(
       IgnoredTag => {
         let tag = parse_tag(code);
         // Browsers copy a repeated <html> or <body> tag's attributes onto the element.
-        if !tag.attributes.is_empty() && matches!(tag.name.as_slice(), b"html" | b"body") {
+        if !tag.attributes.is_empty() && matches!(tag.name.as_ref(), b"html" | b"body") {
           code.unsupported = true;
         };
       }
@@ -465,9 +466,8 @@ pub fn parse_content(
           } else {
             ElementClosingTag::Void
           },
-          name: if p { b"p".to_vec() } else { b"br".to_vec() },
+          name: Cow::Borrowed(if p { b"p" } else { b"br" }),
           namespace: Namespace::Html,
-          next_sibling_element_name: Vec::new(),
           raw_attributes: None,
         });
       }
@@ -486,7 +486,7 @@ pub fn parse_content(
           None => code.rem(),
         };
         nodes.push(NodeData::Opaque {
-          raw_source: code.copy_and_shift(len),
+          raw_source: code.borrow_and_shift(len),
         });
       }
     };

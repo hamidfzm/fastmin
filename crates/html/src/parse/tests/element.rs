@@ -9,9 +9,9 @@ use crate::parse::element::ParsedTag;
 use crate::parse::Code;
 use std::collections::HashMap;
 
-fn val(v: &[u8]) -> AttrVal {
+fn val(v: &[u8]) -> AttrVal<'static> {
   AttrVal {
-    value: v.to_vec(),
+    value: v.to_vec().into(),
     quote: None,
   }
 }
@@ -46,7 +46,7 @@ fn test_parse_tag() {
         map.insert(b"w".to_vec(), val(b"//"));
         map.into()
       },
-      name: b"input".to_vec(),
+      name: b"input"[..].into(),
       self_closing: false,
       raw_attributes: None,
       truncated: false,
@@ -68,9 +68,8 @@ fn test_parse_element() {
       },
       children: vec![],
       closing_tag: ElementClosingTag::Present,
-      name: b"a".to_vec(),
+      name: b"a"[..].into(),
       namespace: Namespace::Html,
-      next_sibling_element_name: Vec::new(),
       raw_attributes: None,
     }
   );

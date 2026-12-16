@@ -108,7 +108,7 @@ pub fn canonicalise<T: Write>(out: &mut T, src: &[u8]) -> std::io::Result<()> {
 /// parser closes it instead, so such documents are not modelled.
 fn content_after_closed_body(nodes: &[ast::NodeData]) -> bool {
   use ast::{ElementClosingTag, NodeData};
-  let closed = |n: &NodeData, tag: &[u8]| matches!(n, NodeData::Element { name, closing_tag: ElementClosingTag::Present, namespace: Namespace::Html, .. } if name == tag);
+  let closed = |n: &NodeData, tag: &[u8]| matches!(n, NodeData::Element { name, closing_tag: ElementClosingTag::Present, namespace: Namespace::Html, .. } if **name == *tag);
   let content = |n: &NodeData| match n {
     NodeData::Text { value } => value.iter().any(|c| !c.is_ascii_whitespace()),
     NodeData::Element { .. } | NodeData::Opaque { .. } => true,
@@ -128,7 +128,7 @@ fn content_after_closed_body(nodes: &[ast::NodeData]) -> bool {
         children,
         namespace: Namespace::Html,
         ..
-      } if name == b"html" => after(children, b"body"),
+      } if **name == *b"html" => after(children, b"body"),
       _ => false,
     })
 }
@@ -148,7 +148,7 @@ fn noscript_could_end_early(nodes: &[ast::NodeData], inside: bool) -> bool {
       children,
       ..
     } => {
-      let inside = inside || (*namespace == Namespace::Html && name == b"noscript");
+      let inside = inside || (*namespace == Namespace::Html && **name == *b"noscript");
       (inside && attributes.values().any(|v| ends(v.as_slice())))
         || noscript_could_end_early(children, inside)
     }
