@@ -1,5 +1,5 @@
 use super::rcdata::minify_rcdata;
-use crate::ast::AttrVal;
+use crate::ast::AttrMap;
 use crate::ast::NodeData;
 use crate::ast::ScriptOrStyleLang;
 use crate::cfg::Cfg;
@@ -15,6 +15,7 @@ use crate::common::whitespace::is_all_whitespace;
 use crate::common::whitespace::left_trim;
 use crate::common::whitespace::right_trim;
 use crate::entity::encode::encode_entities;
+use crate::entity::encode::encodes_as_is;
 use crate::minify::bang::minify_bang;
 use crate::minify::comment::minify_comment;
 use crate::minify::css::minify_css;
@@ -23,7 +24,6 @@ use crate::minify::element::minify_element;
 use crate::minify::instruction::minify_instruction;
 use crate::minify::js::minify_js;
 use crate::minify::js::TopLevelMode;
-use std::collections::HashMap;
 use std::sync::LazyLock;
 
 fn build_optimal_chevron_replacer() -> Replacer {
@@ -107,7 +107,7 @@ pub fn is_kept_non_content(cfg: &Cfg, n: &NodeData) -> bool {
 /// (`display`, `float`, `position`). Such an element is treated as inline,
 /// which keeps the whitespace around and inside it: safe whatever the
 /// layout turns out to be.
-pub fn sets_display(attributes: &HashMap<Vec<u8>, AttrVal>) -> bool {
+pub fn sets_display(attributes: &AttrMap) -> bool {
   attributes.get(b"style".as_slice()).is_some_and(|v| {
     let v = v.as_slice().to_ascii_lowercase();
     [&b"display"[..], b"float", b"position"]
@@ -336,6 +336,10 @@ pub fn minify_content(
         ScriptOrStyleLang::JS => minify_js(cfg, TopLevelMode::Global, out, &code),
         ScriptOrStyleLang::JSModule => minify_js(cfg, TopLevelMode::Module, out, &code),
       },
+      // Nothing to escape, even before template code.
+      NodeData::Text { value } if encodes_as_is(&value) && !value.contains(&b'<') => {
+        out.extend_from_slice(&value)
+      }
       NodeData::Text { value } => {
         let encode = |text: &[u8]| {
           let min = encode_entities(text, false, !cfg.allow_optimal_entities);

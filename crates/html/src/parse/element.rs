@@ -1,3 +1,4 @@
+use crate::ast::AttrMap;
 use crate::ast::AttrVal;
 use crate::ast::ElementClosingTag;
 use crate::ast::NodeData;
@@ -22,7 +23,7 @@ use crate::parse::style::parse_style_content;
 use crate::parse::textarea::parse_textarea_content;
 use crate::parse::title::parse_title_content;
 use crate::parse::Code;
-use std::collections::HashMap;
+use std::borrow::Cow;
 use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::str::from_utf8;
@@ -36,17 +37,24 @@ fn parse_tag_name(code: &mut Code) -> Vec<u8> {
   name
 }
 
-pub fn peek_tag_name(code: &mut Code) -> Vec<u8> {
-  let cp = code.take_checkpoint();
-  let name = parse_tag_name(code);
-  code.restore_checkpoint(cp);
-  name
+/// The name of the tag at the cursor, lowercased, without moving the cursor.
+/// Borrows the input unless the name has capitals.
+pub fn peek_tag_name<'c>(code: &Code<'c>) -> Cow<'c, [u8]> {
+  let s = code.as_slice();
+  debug_assert!(s.starts_with(b"<"));
+  let s = &s[1 + usize::from(s.get(1) == Some(&b'/'))..];
+  let s = &s[..s.iter().position(|&c| !TAG_NAME_CHAR[c]).unwrap_or(s.len())];
+  if s.iter().any(u8::is_ascii_uppercase) {
+    s.to_ascii_lowercase().into()
+  } else {
+    s.into()
+  }
 }
 
 // Derive Eq for testing.
 #[derive(Eq, PartialEq)]
 pub struct ParsedTag {
-  pub attributes: HashMap<Vec<u8>, AttrVal>,
+  pub attributes: AttrMap,
   pub name: Vec<u8>,
   pub self_closing: bool,
   pub raw_attributes: Option<Vec<u8>>,
@@ -70,21 +78,20 @@ impl Debug for ParsedTag {
 }
 
 // While not valid, attributes in closing tags still need to be parsed (and then discarded) as attributes e.g. `</div x=">">`, which is why this function is used for both opening and closing tags.
-// TODO Use generics to create version that doesn't create an HashMap.
 pub fn parse_tag(code: &mut Code) -> ParsedTag {
   let elem_name = parse_tag_name(code);
   if let Some(len) = templated_tag_len(code) {
     let raw = code.copy_and_shift(len);
     code.shift(1);
     return ParsedTag {
-      attributes: HashMap::default(),
+      attributes: Default::default(),
       name: elem_name,
       self_closing: raw.ends_with(b"/"),
       raw_attributes: Some(raw),
       truncated: false,
     };
   };
-  let mut attributes = HashMap::default();
+  let mut attributes = Vec::new();
   let self_closing;
   let truncated;
   loop {
@@ -144,11 +151,10 @@ pub fn parse_tag(code: &mut Code) -> ParsedTag {
         value: attr_value,
       }
     };
-    // Browsers keep the first of duplicate attributes and drop the rest.
-    attributes.entry(attr_name).or_insert(attr_value);
+    attributes.push((attr_name, attr_value));
   }
   ParsedTag {
-    attributes,
+    attributes: AttrMap::from_source(attributes),
     name: elem_name,
     self_closing,
     raw_attributes: None,
@@ -212,7 +218,7 @@ fn trimmed_lowercase(v: &[u8]) -> Vec<u8> {
 /// element": an empty `type` (or none, and no `language`) is JavaScript, the
 /// value is trimmed and compared case-insensitively, and anything that is not
 /// a JavaScript MIME type or `module` is data that never runs.
-fn script_lang(attributes: &HashMap<Vec<u8>, AttrVal>) -> ScriptOrStyleLang {
+fn script_lang(attributes: &AttrMap) -> ScriptOrStyleLang {
   let typ = match (
     attributes.get(b"type".as_ref()),
     attributes.get(b"language".as_ref()),

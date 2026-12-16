@@ -1,5 +1,5 @@
 use crate::common::spec::tag::ns::Namespace;
-use std::collections::HashMap;
+use crate::common::HashMap;
 use std::sync::LazyLock;
 
 pub struct WhitespaceMinification {

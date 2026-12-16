@@ -44,7 +44,7 @@ fn test_parse_tag() {
         map.insert(b"q".to_vec(), val(b"=\\r/s/"));
         map.insert(b"t]".to_vec(), val(b"/u"));
         map.insert(b"w".to_vec(), val(b"//"));
-        map
+        map.into()
       },
       name: b"input".to_vec(),
       self_closing: false,
@@ -64,7 +64,7 @@ fn test_parse_element() {
       attributes: {
         let mut map = HashMap::<Vec<u8>, AttrVal>::default();
         map.insert(b"b".to_vec(), val(br#"\"c\""#));
-        map
+        map.into()
       },
       children: vec![],
       closing_tag: ElementClosingTag::Present,
@@ -74,4 +74,16 @@ fn test_parse_element() {
       raw_attributes: None,
     }
   );
+}
+
+#[test]
+fn test_parse_tag_keeps_the_first_duplicate_attribute() {
+  let mut code = Code::new(b"<a b=1 a=2 B=3 c b=4 A=5>");
+  let tag = parse_tag(&mut code);
+  let get = |n: &[u8]| tag.attributes.get(n).map(|v| v.as_slice().to_vec());
+  assert_eq!(get(b"a"), Some(b"2".to_vec()));
+  assert_eq!(get(b"b"), Some(b"1".to_vec()));
+  assert_eq!(get(b"c"), Some(Vec::new()));
+  assert_eq!(get(b"d"), None);
+  assert_eq!(tag.attributes.values().count(), 3);
 }

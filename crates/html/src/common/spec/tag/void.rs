@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use crate::common::HashSet;
 use std::sync::LazyLock;
 
 pub static VOID_TAGS: LazyLock<HashSet<&'static [u8]>> = LazyLock::new(|| {

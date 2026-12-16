@@ -10,6 +10,7 @@ use crate::common::whitespace::left_trim;
 use crate::common::whitespace::remove_all_whitespace;
 use crate::common::whitespace::right_trim;
 use crate::entity::encode::encode_entities;
+use crate::entity::encode::encodes_as_is;
 use crate::Cfg;
 use std::str::from_utf8;
 use std::sync::LazyLock;
@@ -448,8 +449,47 @@ pub fn minify_attr(
     return AttrMinified::NoValue;
   };
 
+  if !cfg.allow_optimal_entities {
+    if let Some(quote) = quote_as_is(&value_raw) {
+      return AttrMinified::Value(AttrMinifiedValue {
+        quoted: !quote.is_empty(),
+        prefix: quote,
+        data: value_raw,
+        start: 0,
+        suffix: quote,
+      });
+    };
+  };
+  AttrMinified::Value(encode_value(cfg, &value_raw))
+}
+
+/// The quote that writes `value` shortest under the WHATWG rules
+/// (`!allow_optimal_entities`), if that form needs no escape: none when
+/// nothing must be escaped unquoted, else `"` or `'` when the value has none.
+/// Most values qualify, and this skips building every candidate.
+pub(crate) fn quote_as_is(value: &[u8]) -> Option<&'static [u8]> {
+  let escaped_unquoted = |c: &u8| {
+    matches!(
+      c,
+      b'\t' | b'\n' | b'\x0c' | b' ' | b'"' | b'\'' | b'=' | b'`' | b'<' | b'>'
+    )
+  };
+  if !encodes_as_is(value) {
+    None
+  } else if !value.iter().any(escaped_unquoted) {
+    Some(b"")
+  } else if !value.contains(&b'"') {
+    Some(b"\"")
+  } else if !value.contains(&b'\'') {
+    Some(b"'")
+  } else {
+    None
+  }
+}
+
+pub(crate) fn encode_value(cfg: &Cfg, value_raw: &[u8]) -> AttrMinifiedValue {
   let must_end_with_semicolon = !cfg.allow_optimal_entities;
-  let encoded = encode_entities(&value_raw, true, must_end_with_semicolon);
+  let encoded = encode_entities(value_raw, true, must_end_with_semicolon);
 
   // When lengths are equal, prefer double quotes to all and single quotes to unquoted.
   let mut min = encode_using_double_quotes(&encoded, must_end_with_semicolon);
@@ -465,5 +505,5 @@ pub fn minify_attr(
   if uq.len() < min.len() {
     min = uq;
   };
-  AttrMinified::Value(min)
+  min
 }

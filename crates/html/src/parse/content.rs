@@ -302,21 +302,22 @@ pub fn parse_content(
     // Check using Parsing.md tag rules.
     #[allow(clippy::if_same_then_else)] // For readability.
     if typ == OpeningTag || typ == ClosingTag {
-      let name = peek_tag_name(code);
+      let name_c = peek_tag_name(code);
+      let name: &[u8] = &name_c;
       if typ == OpeningTag && ns != Namespace::Html {
-        if breaks_out_of_foreign_content(&name) {
+        if breaks_out_of_foreign_content(name) {
           // Close foreign elements until the parse is back in HTML content.
           typ = OmittedClosingTag;
-        } else if name.as_slice() == b"font" {
+        } else if name == b"font" {
           // Breaks out only with a color, face or size attribute.
           code.unsupported = true;
         };
-      } else if typ == OpeningTag && parent == b"head" && !belongs_in_head(&name) {
+      } else if typ == OpeningTag && parent == b"head" && !belongs_in_head(name) {
         // Browsers close the head first.
         typ = OmittedClosingTag;
       } else if typ == OpeningTag
         && matches!(
-          name.as_slice(),
+          name,
           b"caption"
             | b"col"
             | b"colgroup"
@@ -338,12 +339,12 @@ pub fn parse_content(
         code.unsupported = true;
       } else if typ == OpeningTag {
         debug_assert!(!name.is_empty());
-        match tree::start_tag(&code.open, &name, code.no_quirks) {
+        match tree::start_tag(&code.open, name, code.no_quirks) {
           // Closes the current element; ancestors are closed as the parse unwinds.
           Some(tree::Action::CloseAncestor) => typ = OmittedClosingTag,
           Some(_) => code.unsupported = true,
           None => {
-            if can_omit_as_before(grandparent, parent, &name) {
+            if can_omit_as_before(grandparent, parent, name) {
               // The upcoming opening tag implicitly closes the current element e.g. `<tr><td>(current position)<td>`.
               typ = OmittedClosingTag;
             };
@@ -353,13 +354,13 @@ pub fn parse_content(
         // `</>` is dropped and `</1>` is a comment to browsers; drop until and including the next `>`.
         // Malformed code, drop until and including next `>`.
         typ = MalformedLeftChevronSlash;
-      } else if name.as_slice() == b"br" {
+      } else if name == b"br" {
         typ = StrayBr;
-      } else if VOID_TAGS.contains(name.as_slice()) {
+      } else if VOID_TAGS.contains(name) {
         // Closing tag for void element, drop.
         typ = IgnoredTag;
-      } else if parent != name.as_slice() {
-        typ = match tree::end_tag(&code.open, &name) {
+      } else if parent != name {
+        typ = match tree::end_tag(&code.open, name) {
           tree::Action::Ignore => IgnoredTag,
           // Close the current element; the parent levels see the same tag again.
           tree::Action::CloseAncestor => OmittedClosingTag,
@@ -375,9 +376,9 @@ pub fn parse_content(
       };
       // In SVG and MathML these are ordinary foreign elements.
       if ns == Namespace::Html {
-        typ = maybe_ignore_html_head_body(code, typ, parent, &name);
+        typ = maybe_ignore_html_head_body(code, typ, parent, name);
       };
-      if typ == OpeningTag && !belongs_in_head(&name) {
+      if typ == OpeningTag && !belongs_in_head(name) {
         code.body_started = true;
       };
     };

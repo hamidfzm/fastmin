@@ -7,8 +7,20 @@
 
 use std::convert::Infallible;
 
-pub fn memchr(needle: u8, haystack: &[u8]) -> Option<usize> {
-  haystack.iter().position(|&c| c == needle)
+pub fn memchr(n: u8, h: &[u8]) -> Option<usize> {
+  const LO: u64 = 0x0101010101010101;
+  const HI: u64 = 0x8080808080808080;
+  let rep = LO * n as u64;
+  let mut i = 0;
+  while i + 8 <= h.len() {
+    let w = u64::from_le_bytes(h[i..i + 8].try_into().unwrap()) ^ rep;
+    let z = w.wrapping_sub(LO) & !w & HI;
+    if z != 0 {
+      return Some(i + (z.trailing_zeros() / 8) as usize);
+    }
+    i += 8;
+  }
+  h[i..].iter().position(|&c| c == n).map(|p| i + p)
 }
 
 /// Start of the first `</name` end tag in raw text, matched ASCII
@@ -85,6 +97,7 @@ impl SearcherBuilder {
     P: AsRef<[u8]>,
   {
     let mut s = Searcher {
+      first: None,
       case_insensitive: self.case_insensitive,
       nodes: vec![Node::new()],
     };
@@ -105,6 +118,12 @@ impl SearcherBuilder {
       // Like aho-corasick, an earlier duplicate pattern wins.
       s.nodes[cur].pattern.get_or_insert(id);
     }
+    let firsts: Vec<usize> = (0..256).filter(|&b| s.nodes[0].next[b] != 0).collect();
+    if let [b] = firsts[..] {
+      if !(b as u8).is_ascii_alphabetic() {
+        s.first = Some(b as u8);
+      }
+    }
     Ok(s)
   }
 }
@@ -124,6 +143,8 @@ impl Node {
 }
 
 pub struct Searcher {
+  // Set when every pattern starts with this byte, so text is skipped with memchr.
+  first: Option<u8>,
   case_insensitive: bool,
   nodes: Vec<Node>,
 }
@@ -163,6 +184,12 @@ impl Searcher {
     let root = &self.nodes[0].next;
     let mut at = from;
     while at < hay.len() {
+      if let Some(f) = self.first {
+        match memchr(f, &hay[at..]) {
+          Some(i) => at += i,
+          None => return None,
+        }
+      }
       if root[self.fold(hay[at]) as usize] != 0 {
         if let Some((end, pattern)) = self.longest_at(hay, at) {
           return Some(Match {
@@ -205,6 +232,28 @@ mod tests {
     let m = s.find(b"<!-x").unwrap();
     assert_eq!((m.start(), m.end(), m.pattern()), (0, 2, 0));
     assert!(s.find(b"plain <text>").is_none());
+  }
+
+  #[test]
+  fn memchr_finds_the_first_match() {
+    let hay: Vec<u8> = (0..100u32).map(|i| (i * 7 % 13) as u8).collect();
+    for start in 0..hay.len() {
+      for n in 0..14 {
+        let naive = hay[start..].iter().position(|&c| c == n);
+        assert_eq!(memchr(n, &hay[start..]), naive);
+      }
+    }
+  }
+
+  #[test]
+  fn skips_to_a_shared_first_byte() {
+    let s = SearcherBuilder::new().build(["<a", "<b>"]).unwrap();
+    let hay = b"xx<c <b <a <b> <a";
+    let at = |from| s.find_from(hay, from).map(|m| (m.start(), m.end()));
+    assert_eq!(at(0), Some((8, 10)));
+    assert_eq!(at(9), Some((11, 14)));
+    assert_eq!(at(12), Some((15, 17)));
+    assert_eq!(at(16), None);
   }
 
   #[test]
