@@ -39,10 +39,14 @@ mod tests;
 /// assert_eq!(minified, b"<p>Hello, world!".to_vec());
 /// ```
 pub fn minify(src: &[u8], cfg: &Cfg) -> Vec<u8> {
-  // Browsers drop a leading byte-order mark before parsing. It is written
-  // back, since it also selects the encoding.
-  if let Some(rest) = src.strip_prefix(b"\xEF\xBB\xBF") {
-    let mut out = b"\xEF\xBB\xBF".to_vec();
+  // Browsers drop a leading byte-order mark before parsing. Leading ones are
+  // written back as they are, since the first also selects the encoding.
+  let mut rest = src;
+  while let Some(r) = rest.strip_prefix(b"\xEF\xBB\xBF") {
+    rest = r;
+  }
+  if rest.len() < src.len() {
+    let mut out = src[..src.len() - rest.len()].to_vec();
     out.extend(minify(rest, cfg));
     return out;
   };

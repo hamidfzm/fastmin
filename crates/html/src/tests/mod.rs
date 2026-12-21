@@ -424,6 +424,12 @@ fn test_deep_nesting_is_kept_as_is() {
     let src = [&b"<div>".repeat(MAX_DEPTH - 1)[..], b" x "].concat();
     let expected = [&b"<div>".repeat(MAX_DEPTH - 1)[..], b"x"].concat();
     eval(&src, &expected);
+    // Each leading byte-order mark is written back as is.
+    let boms = b"\xEF\xBB\xBF".repeat(100_000);
+    eval(
+      &[&boms[..], b"<p> x </p>"].concat(),
+      &[&boms[..], b"<p>x"].concat(),
+    );
   };
   std::thread::Builder::new()
     .stack_size(64 << 10)
