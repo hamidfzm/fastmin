@@ -16,7 +16,6 @@ use crate::common::spec::script::JAVASCRIPT_MIME_TYPES;
 use crate::common::spec::tag::ns::Namespace;
 use crate::common::spec::tag::void::VOID_TAGS;
 use crate::entity::decode::decode_entities;
-use crate::parse::content::parse_content;
 use crate::parse::content::ParsedContent;
 use crate::parse::script::parse_raw_text_content;
 use crate::parse::script::parse_script_content;
@@ -248,11 +247,14 @@ fn script_lang(attributes: AttrMap<'_, '_>) -> ScriptOrStyleLang {
 
 // `<` must be next. `parent` should be an empty slice if it doesn't exist.
 /// Open elements allowed before the input is kept as is. Far below Blink's
-/// limit of 512, and keeps the release build's recursion near 300 KiB of
-/// stack, which fits every default thread stack Python uses (1 MiB on musl).
+/// limit of 512, and keeps the tree-building checks, which scan the open
+/// elements, from going quadratic on deep input.
 pub const MAX_DEPTH: usize = 256;
 
-pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> NodeData<'c> {
+/// Parses a start tag, and the content too unless it is markup: that is left
+/// to `parse_content`, which keeps open elements on the heap, so deep input
+/// cannot overflow the call stack.
+pub fn start_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> Started<'c> {
   let ParsedTag {
     name: elem_name,
     attributes,
@@ -263,44 +265,43 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
   let raw_attributes = raw_attributes.map(Box::new);
   if truncated {
     code.doc.attrs.truncate(attributes.start as usize);
-    return NodeData::Text {
+    return Started::Done(NodeData::Text {
       value: Cow::Borrowed(b""),
-    };
+    });
   };
 
   let ns = ns.of_element(&elem_name);
 
   // Only foreign elements can be self closed.
   if self_closing && ns != Namespace::Html {
-    return NodeData::Element {
+    return Started::Done(NodeData::Element {
       attributes,
       children: Span::default(),
       closing_tag: ElementClosingTag::SelfClosing,
       name: elem_name,
       namespace: ns,
       raw_attributes,
-    };
+    });
   };
   if VOID_TAGS.contains(elem_name.as_ref()) {
-    return NodeData::Element {
+    return Started::Done(NodeData::Element {
       attributes,
       children: Span::default(),
       closing_tag: ElementClosingTag::Void,
       name: elem_name,
       namespace: ns,
       raw_attributes,
-    };
+    });
   };
 
   if code.open.len() >= MAX_DEPTH {
     // Browsers cap nesting (Blink at 512 levels, putting deeper elements
-    // beside the deepest one), which this parser does not model. Giving up
-    // also bounds the recursion, so deep input cannot overflow the stack.
+    // beside the deepest one), which this parser does not model.
     code.unsupported = true;
     code.shift(code.rem());
-    return NodeData::Text {
+    return Started::Done(NodeData::Text {
       value: Cow::Borrowed(b""),
-    };
+    });
   };
   // With scripting on (the usual case) browsers read a noscript's content as
   // raw text up to the first `</noscript`; with it off, as markup. Both
@@ -331,29 +332,75 @@ pub fn parse_element<'c>(code: &mut Code<'c>, ns: Namespace, parent: &[u8]) -> N
   };
   let body_started = code.body_started;
   code.open.push((elem_name.clone(), ns));
-  let ParsedContent {
-    closing_tag_omitted,
-    children,
-  } = match (ns, elem_name.as_ref()) {
+  let content = match (ns, elem_name.as_ref()) {
     // In SVG and MathML these are parsed as markup, so keep their bytes as they are.
     (Namespace::Svg | Namespace::MathMl, b"script") => {
-      parse_script_content(code, ScriptOrStyleLang::Data)
+      Some(parse_script_content(code, ScriptOrStyleLang::Data))
     }
     (Namespace::Svg | Namespace::MathMl, b"style") => {
-      parse_style_content(code, ScriptOrStyleLang::Data)
+      Some(parse_style_content(code, ScriptOrStyleLang::Data))
     }
     (_, b"script") => {
       let lang = script_lang(code.doc.attributes(attributes));
-      parse_script_content(code, lang)
+      Some(parse_script_content(code, lang))
     }
-    (_, b"style") => parse_style_content(code, ScriptOrStyleLang::CSS),
+    (_, b"style") => Some(parse_style_content(code, ScriptOrStyleLang::CSS)),
     (Namespace::Html, b"xmp" | b"iframe" | b"noembed" | b"noframes" | b"plaintext") => {
-      parse_raw_text_content(code, &elem_name)
+      Some(parse_raw_text_content(code, &elem_name))
     }
-    (Namespace::Html, b"textarea") => parse_textarea_content(code),
-    (Namespace::Html, b"title") => parse_title_content(code),
-    _ => parse_content(code, ns.of_children(&elem_name), parent, &elem_name),
+    (Namespace::Html, b"textarea") => Some(parse_textarea_content(code)),
+    (Namespace::Html, b"title") => Some(parse_title_content(code)),
+    _ => None,
   };
+  let e = OpenElement {
+    name: elem_name,
+    ns,
+    attributes,
+    raw_attributes,
+    noscript_end,
+    body_started,
+  };
+  match content {
+    Some(content) => Started::Done(finish_element(code, e, parent, content)),
+    None => Started::Open(e),
+  }
+}
+
+/// An element whose content is markup, still to be parsed.
+pub struct OpenElement<'c> {
+  pub name: Cow<'c, [u8]>,
+  pub ns: Namespace,
+  attributes: Span,
+  raw_attributes: Option<Box<Cow<'c, [u8]>>>,
+  noscript_end: Option<usize>,
+  body_started: bool,
+}
+
+pub enum Started<'c> {
+  Done(NodeData<'c>),
+  Open(OpenElement<'c>),
+}
+
+/// Ends an element once its content is parsed. `parent` is the name of the
+/// element it is in, or empty.
+pub fn finish_element<'c>(
+  code: &mut Code<'c>,
+  e: OpenElement<'c>,
+  parent: &[u8],
+  content: ParsedContent,
+) -> NodeData<'c> {
+  let OpenElement {
+    name: elem_name,
+    ns,
+    attributes,
+    raw_attributes,
+    noscript_end,
+    body_started,
+  } = e;
+  let ParsedContent {
+    closing_tag_omitted,
+    children,
+  } = content;
 
   code.open.pop();
   // Template contents are a separate fragment, and with scripting on a

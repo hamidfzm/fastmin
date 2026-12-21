@@ -10,15 +10,18 @@ use crate::common::whitespace::is_all_whitespace;
 use crate::minify::attr::minify_attr;
 use crate::minify::attr::AttrMinified;
 use crate::minify::content::is_kept_non_content;
-use crate::minify::content::minify_content;
 use crate::minify::content::sets_display;
+use crate::minify::content::siblings;
+use crate::minify::content::Siblings;
 use std::borrow::Cow;
 
+/// Writes the start tag, and returns the children to write next, or `None`
+/// for an element that has none.
 #[allow(clippy::too_many_arguments)]
-pub fn minify_element(
+pub fn minify_element<'c>(
   cfg: &Cfg,
   out: &mut Vec<u8>,
-  doc: &mut Doc<'_>,
+  doc: &mut Doc<'c>,
   descendant_of_pre: bool,
   ns: Namespace,
   // Use an empty slice if none.
@@ -27,12 +30,13 @@ pub fn minify_element(
   next_sibling_as_element_tag_name: &[u8],
   // If the last node of the parent is an element and it's this one.
   is_last_child_text_or_element_node: bool,
-  tag_name: &[u8],
+  name: Cow<'c, [u8]>,
   attributes: Span,
-  raw_attributes: Option<Box<Cow<'_, [u8]>>>,
+  raw_attributes: Option<Box<Cow<'c, [u8]>>>,
   closing_tag: ElementClosingTag,
   children: Span,
-) {
+) -> Option<Siblings<'c>> {
+  let tag_name: &[u8] = &name;
   // Output quoted attributes, followed by unquoted, to optimise space omission between attributes.
   let mut quoted = Vec::new();
   let mut unquoted = Vec::new();
@@ -140,30 +144,26 @@ pub fn minify_element(
 
   if closing_tag == ElementClosingTag::SelfClosing || closing_tag == ElementClosingTag::Void {
     debug_assert!(children.is_empty());
-    return;
+    return None;
   };
 
-  minify_content(
+  let child_ns = ns.of_children(tag_name);
+  let descendant_of_pre = descendant_of_pre
+    || (ns == Namespace::Html
+      && (matches!(tag_name, b"pre" | b"listing")
+        // Browsers lay out an option's content inline, blocks included, so
+        // an option with elements keeps its whitespace as written.
+        || (tag_name == b"option" && has_element_child)));
+  Some(siblings(
     cfg,
-    out,
     doc,
-    ns.of_children(tag_name),
-    descendant_of_pre
-      || (ns == Namespace::Html
-        && (matches!(tag_name, b"pre" | b"listing")
-          // Browsers lay out an option's content inline, blocks included, so
-          // an option with elements keeps its whitespace as written.
-          || (tag_name == b"option" && has_element_child))),
+    child_ns,
+    descendant_of_pre,
+    name,
     // A `style` that sets `display` makes the default rules for the tag
     // unreliable; `span` rules keep all rendered whitespace.
-    if inline_by_style { b"span" } else { tag_name },
+    inline_by_style,
+    closing_tag == ElementClosingTag::Present && !can_omit_closing_tag,
     children,
-  );
-
-  if closing_tag != ElementClosingTag::Present || can_omit_closing_tag {
-    return;
-  };
-  out.extend_from_slice(b"</");
-  out.extend_from_slice(tag_name);
-  out.push(b'>');
+  ))
 }

@@ -14,9 +14,12 @@ use crate::parse::bang::parse_bang;
 use crate::parse::comment::parse_comment;
 use crate::parse::content::ContentType::*;
 use crate::parse::doctype::parse_doctype;
-use crate::parse::element::parse_element;
+use crate::parse::element::finish_element;
 use crate::parse::element::peek_tag_name;
 use crate::parse::element::skip_tag;
+use crate::parse::element::start_element;
+use crate::parse::element::OpenElement;
+use crate::parse::element::Started;
 use crate::parse::instruction::parse_instruction;
 use crate::parse::tree;
 use crate::parse::Code;
@@ -251,9 +254,58 @@ pub fn parse_content<'c>(
   grandparent: &[u8],
   parent: &[u8],
 ) -> ParsedContent {
-  // We assume the closing tag has been omitted until we see one explicitly before EOF (or it has been omitted as per the spec).
-  let mut closing_tag_omitted = true;
-  let base = code.stack.len();
+  // Elements whose content is being parsed, innermost last, each with where
+  // its children start on `code.stack`. Kept here rather than in recursive
+  // calls, so deep input cannot overflow the call stack.
+  let mut open: Vec<(OpenElement<'c>, usize)> = Vec::new();
+  let top = code.stack.len();
+  loop {
+    let n = open.len();
+    let step = match open.last() {
+      None => parse_siblings(code, ns, grandparent, parent, top),
+      Some((e, base)) => {
+        let gp = if n > 1 { &open[n - 2].0.name } else { parent };
+        parse_siblings(code, e.ns.of_children(&e.name), gp, &e.name, *base)
+      }
+    };
+    match step {
+      Step::Child(e) => open.push((e, code.stack.len())),
+      Step::End {
+        closing_tag_omitted,
+      } => {
+        let base = open.last().map_or(top, |(_, base)| *base);
+        let content = ParsedContent {
+          children: code.finish_children(base),
+          closing_tag_omitted,
+        };
+        let Some((e, _)) = open.pop() else {
+          return content;
+        };
+        let parent = open.last().map_or(parent, |(e, _)| &e.name);
+        let element = finish_element(code, e, parent, content);
+        code.stack.push(element);
+      }
+    }
+  }
+}
+
+enum Step<'c> {
+  /// A child element whose content is markup, to be parsed next.
+  Child(OpenElement<'c>),
+  End {
+    closing_tag_omitted: bool,
+  },
+}
+
+/// Parses content into `code.stack` from `base` on until it ends or a child
+/// element's content must be parsed.
+fn parse_siblings<'c>(
+  code: &mut Code<'c>,
+  ns: Namespace,
+  grandparent: &[u8],
+  parent: &[u8],
+  base: usize,
+) -> Step<'c> {
   let matcher = match (
     code.opts.treat_brace_as_opaque,
     code.opts.treat_chevron_percent_as_opaque,
@@ -385,14 +437,20 @@ pub fn parse_content<'c>(
       };
     };
     match typ {
-      Text => break,
-      OpeningTag => {
-        let element = parse_element(code, ns, parent);
-        code.stack.push(element);
+      // The input ended before a closing tag, so it is omitted.
+      Text => {
+        return Step::End {
+          closing_tag_omitted: true,
+        }
       }
+      OpeningTag => match start_element(code, ns, parent) {
+        Started::Done(element) => code.stack.push(element),
+        Started::Open(e) => return Step::Child(e),
+      },
       ClosingTag => {
-        closing_tag_omitted = false;
-        break;
+        return Step::End {
+          closing_tag_omitted: false,
+        }
       }
       Instruction => {
         let node = parse_instruction(code);
@@ -458,8 +516,9 @@ pub fn parse_content<'c>(
         })
       }
       OmittedClosingTag => {
-        closing_tag_omitted = true;
-        break;
+        return Step::End {
+          closing_tag_omitted: true,
+        }
       }
       IgnoredTag => {
         let tag = skip_tag(code);
@@ -505,9 +564,5 @@ pub fn parse_content<'c>(
         code.stack.push(node);
       }
     };
-  }
-  ParsedContent {
-    children: code.finish_children(base),
-    closing_tag_omitted,
   }
 }

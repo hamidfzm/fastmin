@@ -126,16 +126,171 @@ fn is_block_element(n: &NodeData, attrs: &[Attr]) -> bool {
     if is_block_level(name) && !sets_display(AttrMap(&attrs[attributes.range()])))
 }
 
-pub fn minify_content(
+pub fn minify_content<'c>(
   cfg: &Cfg,
   out: &mut Vec<u8>,
-  doc: &mut Doc<'_>,
+  doc: &mut Doc<'c>,
   ns: Namespace,
   descendant_of_pre: bool,
   // Use empty slice if none.
-  parent: &[u8],
+  parent: &'c [u8],
   children: Span,
 ) {
+  // Elements being written, innermost last. Kept here rather than in
+  // recursive calls, so deep input cannot overflow the call stack.
+  let mut open = vec![siblings(
+    cfg,
+    doc,
+    ns,
+    descendant_of_pre,
+    Cow::Borrowed(parent),
+    false,
+    false,
+    children,
+  )];
+  while let Some(s) = open.last_mut() {
+    let i = s.next;
+    if i == s.children.len as usize {
+      if s.close {
+        out.extend_from_slice(b"</");
+        out.extend_from_slice(&s.name);
+        out.push(b'>');
+      };
+      open.pop();
+      continue;
+    };
+    s.next += 1;
+    let c = std::mem::replace(
+      &mut doc.nodes[s.children.start as usize + i],
+      NodeData::Text {
+        value: Cow::Borrowed(b""),
+      },
+    );
+    match c {
+      NodeData::Bang { code, ended } => minify_bang(cfg, out, &code, ended),
+      NodeData::Comment { code, ended } => minify_comment(cfg, out, &code, ended),
+      NodeData::Doctype { legacy, ended } => minify_doctype(cfg, out, &legacy, ended),
+      NodeData::Element {
+        attributes,
+        children,
+        closing_tag,
+        name,
+        namespace: child_ns,
+        raw_attributes,
+      } => {
+        if let Some(inner) = minify_element(
+          cfg,
+          out,
+          doc,
+          s.descendant_of_pre,
+          child_ns,
+          s.parent(),
+          &s.next_sibling_element_name[i],
+          (i as isize) == s.last,
+          name,
+          attributes,
+          raw_attributes,
+          closing_tag,
+          children,
+        ) {
+          open.push(inner);
+        };
+      }
+      NodeData::Instruction { code, ended } => minify_instruction(cfg, out, &code, ended),
+      NodeData::RcdataContent { typ, text } => minify_rcdata(cfg, out, typ, &text),
+      NodeData::ScriptOrStyleContent { code, lang: _ } if code.is_empty() => {}
+      NodeData::ScriptOrStyleContent { code, lang } => match lang {
+        ScriptOrStyleLang::CSS => minify_css(cfg, out, &code),
+        ScriptOrStyleLang::Data => out.extend_from_slice(&code),
+        ScriptOrStyleLang::JS => minify_js(cfg, TopLevelMode::Global, out, &code),
+        ScriptOrStyleLang::JSModule => minify_js(cfg, TopLevelMode::Module, out, &code),
+      },
+      // Nothing to escape, even before template code.
+      NodeData::Text { value } if encodes_as_is(&value) && !value.contains(&b'<') => {
+        out.extend_from_slice(&value)
+      }
+      NodeData::Text { value } => {
+        let encode = |text: &[u8]| {
+          let min = encode_entities(text, false, !cfg.allow_optimal_entities);
+          if cfg.allow_optimal_entities {
+            OPTIMAL_CHEVRON_REPLACER.replace_all(&min)
+          } else {
+            WHATWG_CHEVRON_REPLACER.replace_all(&min)
+          }
+        };
+        // Before template code, a final `&` that may still start a reference
+        // and a final `<` are escaped in full.
+        let open_ref = s.before_template[i]
+          .then(|| value.iter().rposition(|&c| c == b'&'))
+          .flatten()
+          .filter(|&at| {
+            value[at + 1..]
+              .iter()
+              .all(|c| c.is_ascii_alphanumeric() || *c == b'#')
+          });
+        let mut min = match open_ref {
+          Some(at) => {
+            let mut min = encode(&value[..at]);
+            min.extend_from_slice(b"&amp;");
+            min.extend_from_slice(&value[at + 1..]);
+            min
+          }
+          None => encode(&value),
+        };
+        if s.before_template[i] && min.last() == Some(&b'<') {
+          min.pop();
+          min.extend_from_slice(b"&lt;");
+        };
+        out.extend_from_slice(&min);
+      }
+      NodeData::Opaque { raw_source } => out.extend_from_slice(&raw_source),
+    };
+  }
+}
+
+/// Children of an element (or of the document) being written, with what is
+/// worked out for them before the first is written.
+pub struct Siblings<'c> {
+  /// The element's name, written as the end tag after the children.
+  name: Cow<'c, [u8]>,
+  /// Whether the element's `style` sets `display`; then its whitespace
+  /// follows `span` rules.
+  inline_by_style: bool,
+  close: bool,
+  descendant_of_pre: bool,
+  children: Span,
+  /// Index of the next child to write.
+  next: usize,
+  next_sibling_element_name: Vec<Cow<'c, [u8]>>,
+  last: isize,
+  before_template: Vec<bool>,
+}
+
+impl<'c> Siblings<'c> {
+  /// The name the whitespace and tag omission rules go by.
+  fn parent(&self) -> &[u8] {
+    if self.inline_by_style {
+      b"span"
+    } else {
+      &self.name
+    }
+  }
+}
+
+/// Trims and collapses the whitespace in `children` before they are
+/// written. `close` says whether `</name>` follows them.
+#[allow(clippy::too_many_arguments)]
+pub fn siblings<'c>(
+  cfg: &Cfg,
+  doc: &mut Doc<'c>,
+  ns: Namespace,
+  descendant_of_pre: bool,
+  name: Cow<'c, [u8]>,
+  inline_by_style: bool,
+  close: bool,
+  children: Span,
+) -> Siblings<'c> {
+  let parent: &[u8] = if inline_by_style { b"span" } else { &name };
   let Doc { nodes, attrs } = doc;
   let attrs = attrs.as_slice();
   let nodes = &mut nodes[children.range()];
@@ -310,87 +465,15 @@ pub fn minify_content(
     }
   }
 
-  for (i, at) in children.range().enumerate() {
-    let c = std::mem::replace(
-      &mut doc.nodes[at],
-      NodeData::Text {
-        value: Cow::Borrowed(b""),
-      },
-    );
-    match c {
-      NodeData::Bang { code, ended } => minify_bang(cfg, out, &code, ended),
-      NodeData::Comment { code, ended } => minify_comment(cfg, out, &code, ended),
-      NodeData::Doctype { legacy, ended } => minify_doctype(cfg, out, &legacy, ended),
-      NodeData::Element {
-        attributes,
-        children,
-        closing_tag,
-        name,
-        namespace: child_ns,
-        raw_attributes,
-      } => minify_element(
-        cfg,
-        out,
-        doc,
-        descendant_of_pre,
-        child_ns,
-        parent,
-        &next_sibling_element_name[i],
-        (i as isize) == index_of_last_nonempty_text_or_elem,
-        &name,
-        attributes,
-        raw_attributes,
-        closing_tag,
-        children,
-      ),
-      NodeData::Instruction { code, ended } => minify_instruction(cfg, out, &code, ended),
-      NodeData::RcdataContent { typ, text } => minify_rcdata(cfg, out, typ, &text),
-      NodeData::ScriptOrStyleContent { code, lang: _ } if code.is_empty() => {}
-      NodeData::ScriptOrStyleContent { code, lang } => match lang {
-        ScriptOrStyleLang::CSS => minify_css(cfg, out, &code),
-        ScriptOrStyleLang::Data => out.extend_from_slice(&code),
-        ScriptOrStyleLang::JS => minify_js(cfg, TopLevelMode::Global, out, &code),
-        ScriptOrStyleLang::JSModule => minify_js(cfg, TopLevelMode::Module, out, &code),
-      },
-      // Nothing to escape, even before template code.
-      NodeData::Text { value } if encodes_as_is(&value) && !value.contains(&b'<') => {
-        out.extend_from_slice(&value)
-      }
-      NodeData::Text { value } => {
-        let encode = |text: &[u8]| {
-          let min = encode_entities(text, false, !cfg.allow_optimal_entities);
-          if cfg.allow_optimal_entities {
-            OPTIMAL_CHEVRON_REPLACER.replace_all(&min)
-          } else {
-            WHATWG_CHEVRON_REPLACER.replace_all(&min)
-          }
-        };
-        // Before template code, a final `&` that may still start a reference
-        // and a final `<` are escaped in full.
-        let open_ref = before_template[i]
-          .then(|| value.iter().rposition(|&c| c == b'&'))
-          .flatten()
-          .filter(|&at| {
-            value[at + 1..]
-              .iter()
-              .all(|c| c.is_ascii_alphanumeric() || *c == b'#')
-          });
-        let mut min = match open_ref {
-          Some(at) => {
-            let mut min = encode(&value[..at]);
-            min.extend_from_slice(b"&amp;");
-            min.extend_from_slice(&value[at + 1..]);
-            min
-          }
-          None => encode(&value),
-        };
-        if before_template[i] && min.last() == Some(&b'<') {
-          min.pop();
-          min.extend_from_slice(b"&lt;");
-        };
-        out.extend_from_slice(&min);
-      }
-      NodeData::Opaque { raw_source } => out.extend_from_slice(&raw_source),
-    };
+  Siblings {
+    name,
+    inline_by_style,
+    close,
+    descendant_of_pre,
+    children,
+    next: 0,
+    next_sibling_element_name,
+    last: index_of_last_nonempty_text_or_elem,
+    before_template,
   }
 }

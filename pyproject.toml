@@ -31,3 +31,8 @@ manifest-path = "crates/python/Cargo.toml"
 python-source = "python"
 module-name = "fastmin._fastmin"
 exclude = ["**/__pycache__", "**/*.pyc"]
+# Downstream packagers build from the sdist and run the test suite there.
+include = [
+    { path = "tests/**/*", format = "sdist" },
+    { path = "tools/verify/cases.jsonl", format = "sdist" },
+]
