@@ -85,11 +85,21 @@ class Safety(unittest.TestCase):
 
     def test_long_comment_runs_take_linear_time(self):
         # Whitespace decisions look past comments to the nearest rendered
-        # sibling; doing that per node made this input quadratic.
-        src = "<div>" + "<!-- c -->\n" * 100_000 + "</div>"
-        start = time.perf_counter()
-        fastmin.minify_html(src)
-        self.assertLess(time.perf_counter() - start, 2.0)
+        # sibling; doing that per node made this input quadratic. Compare two
+        # sizes, not a wall-clock bound, so a slow runner cannot fail it.
+        def best_time(n):
+            src = "<div>" + "<!-- c -->\n" * n + "</div>"
+            times = []
+            for _ in range(5):
+                start = time.perf_counter()
+                fastmin.minify_html(src)
+                times.append(time.perf_counter() - start)
+            return min(times)
+
+        # 32x the input costs 32x when linear, up to ~100x once it outgrows
+        # the CPU cache, and ~1000x when quadratic.
+        ratio = best_time(32_000) / best_time(1_000)
+        self.assertLess(ratio, 300)
 
     def test_deep_input_fits_a_small_thread_stack(self):
         # A stack overflow kills the process, so every engine must bound its
