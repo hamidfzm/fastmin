@@ -14,11 +14,11 @@ dependencies = [
 
 [[package]]
 name = "fastmin-css"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "fastmin-html"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fastmin-css",
  "fastmin-js",
@@ -26,11 +26,11 @@ dependencies = [
 
 [[package]]
 name = "fastmin-js"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "fastmin-python"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fastmin-css",
  "fastmin-html",
