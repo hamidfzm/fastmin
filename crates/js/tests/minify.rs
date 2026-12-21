@@ -557,3 +557,27 @@ fn large_input_is_linear() {
     start.elapsed()
   );
 }
+
+#[test]
+fn deep_input_fits_a_small_thread_stack() {
+  // Nesting is kept on the heap, so any depth fits a small stack, in debug
+  // builds too, whose frames are several times larger.
+  let n = 100_000;
+  let run = move || {
+    for src in [
+      "(".repeat(n),
+      "[".repeat(n) + &"]".repeat(n),
+      "{".repeat(n),
+      "`${".repeat(n),
+      "f(function(){".repeat(5000),
+    ] {
+      let _ = minify(&src, false);
+    }
+  };
+  std::thread::Builder::new()
+    .stack_size(64 << 10)
+    .spawn(run)
+    .unwrap()
+    .join()
+    .unwrap();
+}

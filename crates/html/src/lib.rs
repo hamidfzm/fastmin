@@ -149,25 +149,36 @@ fn content_after_closed_body(doc: &ast::Doc, root: ast::Span) -> bool {
 fn noscript_could_end_early(doc: &ast::Doc, nodes: ast::Span, inside: bool) -> bool {
   use ast::NodeData;
   let ends = |v: &[u8]| v.windows(10).any(|w| w.eq_ignore_ascii_case(b"</noscript"));
-  doc.children(nodes).iter().any(|n| match n {
-    NodeData::Element {
-      name,
-      namespace,
-      attributes,
-      children,
-      ..
-    } => {
-      let inside = inside || (*namespace == Namespace::Html && **name == *b"noscript");
-      (inside
-        && doc
-          .attributes(*attributes)
-          .values()
-          .any(|v| ends(v.as_slice())))
-        || noscript_could_end_early(doc, *children, inside)
+  // Runs of siblings left to check, kept here rather than in recursive
+  // calls, so deep input cannot overflow the call stack.
+  let mut todo = vec![(nodes, inside)];
+  while let Some((nodes, inside)) = todo.pop() {
+    for n in doc.children(nodes) {
+      match n {
+        NodeData::Element {
+          name,
+          namespace,
+          attributes,
+          children,
+          ..
+        } => {
+          let inside = inside || (*namespace == Namespace::Html && **name == *b"noscript");
+          if inside
+            && doc
+              .attributes(*attributes)
+              .values()
+              .any(|v| ends(v.as_slice()))
+          {
+            return true;
+          };
+          todo.push((*children, inside));
+        }
+        NodeData::RcdataContent { text, .. } if inside && ends(text) => return true,
+        _ => {}
+      }
     }
-    NodeData::RcdataContent { text, .. } => inside && ends(text),
-    _ => false,
-  })
+  }
+  false
 }
 
 fn normalize_newlines(src: &[u8]) -> Vec<u8> {

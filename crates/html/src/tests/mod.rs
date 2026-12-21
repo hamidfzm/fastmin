@@ -414,12 +414,8 @@ fn test_parses_like_a_browser() {
 fn test_deep_nesting_is_kept_as_is() {
   use crate::parse::element::MAX_DEPTH;
   // Upstream overflowed the stack around 11k levels and killed the process.
-  // The deepest accepted input must fit in a 384 KiB stack in release builds.
-  let stack = if cfg!(debug_assertions) {
-    8 << 20
-  } else {
-    384 << 10
-  };
+  // Nesting is kept on the heap, so any depth fits a small stack, in debug
+  // builds too, whose frames are several times larger.
   let run = || {
     for depth in [MAX_DEPTH, 100_000] {
       let src = [&b"<div>".repeat(depth)[..], b"x"].concat();
@@ -430,7 +426,7 @@ fn test_deep_nesting_is_kept_as_is() {
     eval(&src, &expected);
   };
   std::thread::Builder::new()
-    .stack_size(stack)
+    .stack_size(64 << 10)
     .spawn(run)
     .unwrap()
     .join()

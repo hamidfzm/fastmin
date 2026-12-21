@@ -18,7 +18,7 @@ The HTML crate started as a port of minify-html 0.18.1 with every third-party cr
   - MathML `annotation-xml` with an HTML `encoding`, where HTML tags do not end the MathML;
   - a `<noscript>` that would end in different places with scripting on and off (see below);
   - an attribute whose name starts with `=`;
-  - nesting deeper than 256 elements. Blink stops nesting at 512, and the limit keeps the recursion within about 300 KiB of stack, so deep input cannot crash the process (#20).
+  - nesting deeper than 256 elements, since Blink stops nesting at 512. The parser and minifier keep open elements on the heap rather than the call stack, so deep input cannot crash the process at any depth, in debug builds too (#20).
 - `<` starts a tag only before an ASCII letter, and a tag name runs to whitespace, `/` or `>`: `1 <2 and 3>` stays text and `<my_tag>` stays one name (#7).
 - `xmp`, `iframe`, `noembed`, `noframes` and `plaintext` are raw text, and `listing` keeps its whitespace like `pre` (#19). An end tag such as `</script` only ends raw text when whitespace, `/` or `>` follows it.
 - `<script>` types follow "prepare the script element": the `type` is trimmed and compared case-insensitively, an empty `type` is JavaScript, `language` counts only without `type`, and anything else is data that is never minified (#18).
