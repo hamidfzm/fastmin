@@ -108,6 +108,7 @@ class Safety(unittest.TestCase):
         cases = [
             (fastmin.minify_html, "<div>" * n + "x"),
             (fastmin.minify_html, "<div style='a:" + "(" * n + "'>x</div>"),
+            (fastmin.minify_html, "\ufeff" * n + "<p>x</p>"),
             (fastmin.minify_css, "a{" * n),
             (fastmin.minify_css, "a{b:" + "(" * n + "}"),
             (fastmin.minify_css, "@media x{" * n),
@@ -140,6 +141,24 @@ class Safety(unittest.TestCase):
         out = fastmin.minify_html(src, **ALL)
         self.assertIn("  a   b\n</textarea>", out)
         self.assertIn("  a   b\n</pre>", out)
+
+
+    def test_ruby_and_optgroup_end_tags_are_omitted(self):
+        # Release builds of 5d5e8cc kept some of these end tags, which debug
+        # builds and 0.1.0 dropped; the Rust tests did not show it.
+        cases = [
+            ("<ruby><rt>a<rt>b</rt><rt>c</rt></ruby>",
+             "<ruby><rt>a<rt>b<rt>c</ruby>"),
+            ("<ruby>x<rp>(<rp>)</rp><rt>y</rt></ruby>",
+             "<ruby>x<rp>(<rp>)<rt>y</ruby>"),
+            ("<ruby>x<rp>(</rp><rt>y<rp>)</rp></ruby>",
+             "<ruby>x<rp>(<rt>y<rp>)</ruby>"),
+            ("<select><optgroup><option>a</optgroup><optgroup><option>b"
+             "</optgroup></select>",
+             "<select><optgroup><option>a<optgroup><option>b</select>"),
+        ]
+        for src, want in cases:
+            self.assertEqual(fastmin.minify_html(src), want, src)
 
 
 class FlaskHtmlminRegressions(unittest.TestCase):

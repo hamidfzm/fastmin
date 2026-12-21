@@ -3,7 +3,7 @@ use crate::ast::NodeData;
 use crate::ast::Span;
 use crate::common::spec::tag::ns::Namespace;
 use crate::common::spec::tag::EMPTY_SLICE;
-use crate::parse::element::parse_element;
+use crate::parse::content::parse_content;
 use crate::parse::element::parse_tag;
 use crate::parse::Code;
 
@@ -54,7 +54,10 @@ fn test_parse_tag() {
 #[test]
 fn test_parse_element() {
   let mut code = Code::new(br#"<a b=\"c\"></a>"#);
-  let elem = parse_element(&mut code, Namespace::Html, EMPTY_SLICE);
+  let content = parse_content(&mut code, Namespace::Html, EMPTY_SLICE, EMPTY_SLICE);
+  let [elem] = code.doc.children(content.children) else {
+    panic!("{:?}", code.doc.children(content.children));
+  };
   let NodeData::Element {
     attributes,
     children,
@@ -66,13 +69,18 @@ fn test_parse_element() {
   else {
     panic!("{elem:?}");
   };
-  assert_eq!(&*name, b"a");
+  assert_eq!(&**name, b"a");
   assert_eq!(
-    (closing_tag, namespace, children.len, raw_attributes),
-    (ElementClosingTag::Present, Namespace::Html, 0, None)
+    (
+      *closing_tag,
+      *namespace,
+      children.len,
+      raw_attributes.is_none()
+    ),
+    (ElementClosingTag::Present, Namespace::Html, 0, true)
   );
   assert_eq!(
-    attrs(&code, attributes),
+    attrs(&code, *attributes),
     vec![(b"b".to_vec(), br#"\"c\""#.to_vec())]
   );
 }

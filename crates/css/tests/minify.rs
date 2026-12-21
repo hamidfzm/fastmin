@@ -288,12 +288,23 @@ fn unbalanced_input_is_rejected() {
 
 #[test]
 fn deep_nesting_is_rejected_without_overflow() {
-  let deep = "a{".repeat(5000) + &"}".repeat(5000);
-  rejected(&deep);
-  let ok = "a{".repeat(200) + &"}".repeat(200);
-  assert!(minify_stylesheet(&ok).is_some());
-  let parens = format!("a{{b:{}{}}}", "(".repeat(100_000), ")".repeat(100_000));
-  assert!(minify_stylesheet(&parens).is_some());
+  // On a small stack, so debug builds, whose frames are several times
+  // larger, catch recursion that release builds would still fit.
+  let run = || {
+    let deep = "a{".repeat(5000) + &"}".repeat(5000);
+    rejected(&deep);
+    rejected(&"@media x{".repeat(100_000));
+    let ok = "a{".repeat(200) + &"}".repeat(200);
+    assert!(minify_stylesheet(&ok).is_some());
+    let parens = format!("a{{b:{}{}}}", "(".repeat(100_000), ")".repeat(100_000));
+    assert!(minify_stylesheet(&parens).is_some());
+  };
+  std::thread::Builder::new()
+    .stack_size(256 << 10)
+    .spawn(run)
+    .unwrap()
+    .join()
+    .unwrap();
 }
 
 // ------------------------------------------------------------ modern css
