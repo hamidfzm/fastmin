@@ -50,6 +50,8 @@ python -m venv .venv && .venv/bin/pip install .
 .venv/bin/python -m unittest discover -s tests
 ```
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the conventions and how to send a change.
+
 ## License
 
 MIT. Portions are copied from minify-html, also MIT; its notice is kept in `LICENSE-minify-html`.

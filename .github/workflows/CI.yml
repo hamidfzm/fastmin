@@ -262,6 +262,23 @@ jobs:
         with:
           command: sdist
           args: --out dist
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Test from the sdist
+        # Downstream packagers build and test from the sdist, so it must carry
+        # the tests and the data they read (include in pyproject.toml).
+        run: |
+          set -e
+          if ! tar tzf dist/*.tar.gz | grep -qx 'fastmin-[^/]*/tests/test_fastmin.py'; then
+            echo "::error::tests/ is missing from the sdist"
+            exit 1
+          fi
+          mkdir sdist-check
+          tar xzf dist/*.tar.gz -C sdist-check --strip-components=1
+          cd sdist-check
+          pip install .
+          python -m unittest discover -s tests
       - name: Upload sdist
         uses: actions/upload-artifact@v6
         with:
