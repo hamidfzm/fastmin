@@ -1,0 +1,79 @@
+name: Create Release
+run-name: Create Release v${{ inputs.version }}
+
+# Run from the Actions tab with a version: bumps it on main and pushes the tag.
+# The tag push starts CI.yml, which builds, publishes to PyPI and creates the
+# GitHub release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (e.g. 0.1.2)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  create-release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      # main's ruleset only lets deploy keys push directly, and a tag pushed
+      # with GITHUB_TOKEN would not start CI.yml. Checkout keeps the key for
+      # the push below. The branch tip, not the dispatched commit, so that
+      # re-running a failed job starts from the current main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - name: Validate version
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid version '$VERSION', expected X.Y.Z"
+            exit 1
+          fi
+          current=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+          if [ "$(printf '%s\n' "$current" "$VERSION" | sort -V | head -n1)" != "$current" ]; then
+            echo "::error::$VERSION is lower than the current version $current"
+            exit 1
+          fi
+          # 0: the tag exists, 2: it does not, anything else: the query failed
+          status=0
+          git ls-remote --exit-code origin "refs/tags/v$VERSION" || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Tag v$VERSION already exists"
+            exit 1
+          elif [ "$status" -ne 2 ]; then
+            echo "::error::Could not query the tags on origin (git ls-remote exit $status)"
+            exit 1
+          fi
+
+      - name: Bump version
+        run: |
+          sed -i "s/^version = \".*\"$/version = \"$VERSION\"/" Cargo.toml pyproject.toml
+          for file in Cargo.toml pyproject.toml; do
+            if ! grep -qx "version = \"$VERSION\"" "$file"; then
+              echo "::error::Version bump did not apply to $file"
+              exit 1
+            fi
+          done
+          # leaves the locked versions of other crates alone
+          cargo update --workspace
+
+      # Atomic, so the commit and the tag land together or not at all. There is
+      # nothing to commit when main already carries the version.
+      - name: Commit, tag and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet || git commit -am "chore: release $VERSION"
+          git tag -a "v$VERSION" -m "v$VERSION"
+          git push --atomic origin HEAD:main "v$VERSION"
