@@ -46,7 +46,9 @@ Packagers can also build and test from the source distribution. `maturin sdist` 
 
 ## Releases
 
-The maintainer releases by setting the version in `Cargo.toml` (`[workspace.package]`) and `pyproject.toml` in a pull request, then pushing a `vX.Y.Z` tag on `main`. The tag runs `.github/workflows/CI.yml`, which builds the wheels and the sdist, publishes them to PyPI with trusted publishing, and creates the GitHub release with notes generated from the merged PRs.
+Once CI is green on `main`, the maintainer releases by running the **Create Release** workflow (`.github/workflows/create-release.yml`) from the Actions tab on `main` with the new version, e.g. `0.1.2`. It sets the version in `Cargo.toml`, `pyproject.toml` and `Cargo.lock`, then pushes that commit to `main` together with the `vX.Y.Z` tag, using the `RELEASE_DEPLOY_KEY` deploy key. The tag runs `.github/workflows/CI.yml`, which builds the wheels and the sdist, publishes them to PyPI with trusted publishing, and creates the GitHub release with notes generated from the merged PRs.
+
+If Create Release fails, run it again with the same version. Once the tag exists, re-run the failed jobs of the tag's CI run instead.
 
 ## Reporting Issues
 
