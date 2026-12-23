@@ -144,9 +144,13 @@ class Safety(unittest.TestCase):
 
 
     def test_ruby_and_optgroup_end_tags_are_omitted(self):
-        # Release builds of 5d5e8cc kept some of these end tags, which debug
-        # builds and 0.1.0 dropped; the Rust tests did not show it.
+        # Release builds of 0.1.0 made with rustc 1.91 to 1.98 fail most of
+        # these: https://github.com/llvm/llvm-project/issues/219503
         cases = [
+            ("<ruby><rt><rt></rt>x</rt>e", "<ruby><rt><rt></rt>xe"),
+            ("<ruby><rp><rp></rp>x</rp>e", "<ruby><rp><rp></rp>xe"),
+            ("<select><optgroup><optgroup></optgroup>x</optgroup>e",
+             "<select><optgroup><optgroup></optgroup>xe"),
             ("<ruby><rt>a<rt>b</rt><rt>c</rt></ruby>",
              "<ruby><rt>a<rt>b<rt>c</ruby>"),
             ("<ruby>x<rp>(<rp>)</rp><rt>y</rt></ruby>",
