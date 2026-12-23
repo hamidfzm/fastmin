@@ -8,3 +8,7 @@ rust-version.workspace = true
 [dependencies]
 fastmin-css = { path = "../css" }
 fastmin-js = { path = "../js" }
+
+[[test]]
+name = "auto_close"
+harness = false # see the comment in the test
