@@ -19,4 +19,4 @@ pyo3 = { version = "0.30", features = ["abi3-py311"] }
 # on its own); mimalloc fixes both. Other platforms keep the system allocator.
 # local_dynamic_tls: musl cannot load initial-exec TLS from a dlopen'd module.
 [target.'cfg(target_env = "musl")'.dependencies]
-mimalloc = { version = "0.1", default-features = false, features = ["local_dynamic_tls"] }
+mimalloc = { version = "3.7", default-features = false, features = ["local_dynamic_tls"] }
